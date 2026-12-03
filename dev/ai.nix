@@ -9,7 +9,6 @@
   # Build / runtime cost notes (see pkgs/packaging.md):
   # - llama-cpp CUDA: see dev/ai-llama.nix (optional, slow compile)
   # - llama-swap / ollama / opencode: prebuilt, fast
-  # - wyoming.faster-whisper (large-v3-turbo): heavy service closure; prefers CUDA when ctranslate2 supports it; model download at runtime
   # - wyoming.piper (useCUDA): moderate; voice model download at runtime
   # - wyoming.openwakeword: light
 in {
@@ -69,28 +68,6 @@ in {
   #   openFirewall = true;
   #   environmentVariables.OLLAMA_KEEP_ALIVE = "1h";
   # };
-
-  services.wyoming.faster-whisper = {
-    servers.english = {
-      enable = true;
-      model = "large-v3-turbo";
-      language = "fr";
-      # ctranslate2 in nixpkgs is not built with CUDA; keep CPU until an overlay enables it.
-      device = "cpu";
-      sttLibrary = "faster-whisper";
-      uri = "tcp://127.0.0.1:10300";
-      initialPrompt = "Dictée technique en français. Termes possibles : API, commit, pull request, TypeScript, NixOS, flake, props, endpoint.";
-    };
-  };
-
-  systemd.services.wyoming-faster-whisper-english = {
-    serviceConfig = {
-      Restart = "on-failure";
-      RestartSec = 10;
-      MemoryMax = "16G";
-      MemoryHigh = "14G";
-    };
-  };
 
   services.wyoming.piper.servers.yoda = {
     enable = true;

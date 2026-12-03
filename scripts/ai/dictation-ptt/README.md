@@ -1,6 +1,6 @@
 # dictation-ptt
 
-Local dictation (hold or toggle): capture starts on push, a **local streaming** ASR (`whisper-stream`) consumes PCM **while** the key is held; release stops the stream and pastes the last decoded step at focus (`Ctrl+Shift+V` via `wtype`). No cloud STT, no live overlay or live clipboard of partials.
+Local dictation (hold or toggle): a press records one microphone clip with PipeWire. Release sends that file to the warm local whisper.cpp server and pastes the transcript at focus (`Ctrl+Shift+V` via `wtype`), then puts the previous clipboard text back. No cloud STT, no `whisper-stream`, no live overlay.
 
 WAV captures (for silence / max-duration watchers) go under `/tmp/dictation-ptt-$UID/` (not the small `XDG_RUNTIME_DIR` tmpfs) so long sessions cannot fill the session runtime.
 
@@ -143,7 +143,7 @@ Use when dictation is stuck (`listening` / `transcribing`), WAV cache is large, 
 | `dictation-ptt clean` | Remove WAV files under data dir; clear pid files |
 | `dictation-ptt reset` | `force-stop` + `clean` + ensure `idle` |
 
-Same commands are exposed as buttons in DMS **Dictation PTT** settings. **Restart backends** restarts `parakeet-asr` and `whisper-cpp-asr` (system or user units, best-effort).
+Same commands are exposed as buttons in DMS **Dictation PTT** settings. **Restart backends** restarts `whisper-cpp-asr` (system or user unit, best-effort).
 
 Quick recovery when idle is wrong or RAM is climbing:
 
@@ -163,47 +163,28 @@ Symptoms: bar icon stuck on listening/transcribing, repeated notifications, grow
 4. **Clean cache**: `dictation-ptt clean` or remove stale WAV under `/tmp/dictation-ptt-$UID/` (default `DICTATION_DATA_DIR`).
 5. Reinstall Stream Deck key if hold/toggle behavior mismatches config: `install-stt-key.sh [--mode hold|toggle]`.
 6. After config or niri changes: `sync-niri-bind.sh` and `niri msg action load-config-file`.
-7. STT backend issues: restart units (`systemctl restart parakeet-asr whisper-cpp-asr`) or use DMS **Restart backends**.
+7. STT backend issues: restart `whisper-cpp-asr` (`systemctl restart whisper-cpp-asr`) or use DMS **Restart backends**.
 
 State and lock files: `$XDG_RUNTIME_DIR/dictation-ptt/` (runtime). Audio cache: `/tmp/dictation-ptt-$UID/` by design — avoids filling the small session tmpfs.
 
 ## STT backends
 
-| Backend | Port / binary | Service | Role |
-|---------|---------------|---------|------|
-| **whisper-stream** (ggml-small) | local `whisper-stream` | model via `whisper-cpp-models` | **Default PTT path** — decodes while held; on release paste last `-f` step ([[foam/decisions/ADR-006-ptt-streaming-whisper-stream\|ADR-006]]) |
-| **Parakeet** TDT 0.6B v3 (ONNX, CPU) | `10310` | `parakeet-asr` | Legacy batch — opt-in via `DICTATION_STT=parakeet` |
-| **whisper.cpp** large-v3-turbo (CUDA) | `10311` | `whisper-cpp-asr` | Legacy batch HTTP `/inference` |
-| **Wyoming** faster-whisper | `10300` | `wyoming-faster-whisper-english` | Legacy batch (decode after `AudioStop`) |
+| Backend | Port | Service | Role |
+|---------|------|---------|------|
+| **whisper.cpp** large-v3-turbo (CUDA) | `10311` | `whisper-cpp-asr` | **Only happy path** — POST the whole clip to `/inference` on release ([[foam/decisions/ADR-007-full-clip-dictation\|ADR-007]]) |
 
-Batch HTTP/Wyoming paths do **not** emit a transcript before end-of-utterance (Parakeet `/audio/transcriptions`, whisper.cpp `/inference`, Wyoming after `AudioStop`). PTT `auto`/`stream` never POSTs the full clip on release.
+`auto`, `stream`, and `whisper` all use that server (`DICTATION_WHISPER_URL`, default `http://127.0.0.1:10311`). Any other `DICTATION_STT` value notifies and does not paste. `whisper-stream` is not started. `wyoming-faster-whisper` and `parakeet-asr` are not enabled.
 
-All HTTP listeners are localhost-only (`127.0.0.1` or restricted via `IPAddressAllow`); no firewall ports opened. No Gradium / cloud STT.
-
-### Backend selection
-
-`DICTATION_STT` controls routing (default: `auto`):
-
-| Value | Behavior |
-|-------|----------|
-| `auto` | **Streaming**: start `whisper-stream` with capture; stop pastes last decoded step (no batch POST) |
-| `stream` | Same as `auto` (explicit) |
-| `parakeet` | Force Parakeet OpenAI HTTP (`http://127.0.0.1:10310/v1`) after release |
-| `whisper` | Force whisper.cpp OpenAI HTTP (`http://127.0.0.1:10311`) after release |
-| `wyoming` | Force Wyoming TCP (`tcp://127.0.0.1:10300`) after release |
-
-Streaming env overrides: `DICTATION_STREAM_MODEL` (default `/hdd/whisper/ggml-small.bin`), `DICTATION_STREAM_BIN`, `DICTATION_STREAM_CAPTURE` (SDL device id), `DICTATION_STREAM_NO_GPU=1`.
-
-Override batch URLs if needed: `DICTATION_PARAKEET_URL`, `DICTATION_WHISPER_URL`, `DICTATION_WYOMING_URI`.
+The listener is localhost-only. No cloud STT. Timeout: `DICTATION_STT_TIMEOUT` (default 60 seconds).
 
 ## Latency expectations
 
-Target: release → paste uses text already decoded in prior steps (not a full-utterance file upload). `whisper-stream` resets its audio buffer every `--length/--step` cycle (~4.5 s with the defaults); stop stitches those windows (revisions collapse, new windows append). It does not decode residual PCM on SIGINT — the last in-flight step may be short. Stop snapshots `-f` at key-up and SIGKILLs after ~0.3s if the process ignores SIGINT. Whisper junk (Amara, YouTube outros, `*Bruit…*`) and fillers (`euh`/`hum`, doubled words) are skipped. `--keep-context` is off so a hallucinated outro does not poison the next window.
+While the key is held, only the WAV grows. Release waits on one decode of that file by the GPU server that is already running. Paste uses `Ctrl+Shift+V`, then the clipboard text from before the paste is written back.
 
-| Backend | While held | On release |
-|---------|------------|------------|
-| whisper-stream (small) | Continuous step decode | Snapshot + stitch windows; kill stream |
-| Parakeet / whisper.cpp / Wyoming (batch) | Record WAV only | Full-file POST / AudioStop |
+| Phase | What happens |
+|-------|----------------|
+| While held | PipeWire WAV only |
+| On release | whisper.cpp `/inference`, paste, clipboard restore |
 
 ## Notifications
 
@@ -216,10 +197,6 @@ Critical notifications only (title **Dictation**, replace-id to avoid stacking):
 | Error | mic / lock / empty capture / missing paste tools / STT failure | critical |
 
 Empty transcripts do not notify and do not paste.
-
-## Parakeet model attribution
-
-The Parakeet TDT 0.6B v3 ONNX models used by `parakeet-asr` are derived from NVIDIA Parakeet speech recognition models, licensed under **[CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/)**. When distributing or documenting this setup, attribute NVIDIA as the original model author. Community ONNX conversion: [istupakov/parakeet-tdt-0.6b-v3-onnx](https://huggingface.co/istupakov/parakeet-tdt-0.6b-v3-onnx). Server binary: [achetronic/parakeet](https://github.com/achetronic/parakeet).
 
 ## CLI
 
@@ -243,13 +220,7 @@ dictation-ptt start
 dictation-ptt stop
 ```
 
-Force a backend:
-
-```bash
-DICTATION_STT=parakeet dictation-ptt start
-sleep 3
-time DICTATION_STT=parakeet dictation-ptt stop
-```
+`DICTATION_STT=whisper` is the same path as `auto`.
 
 Automated checks (from repo):
 
