@@ -100,6 +100,18 @@
           ./configuration.nix
         ];
       };
+
+      # 15-inch MacBook Pro A1707 (T1). Modules: hosts/mbp.
+      mbp = nixpkgs.lib.nixosSystem {
+        inherit system;
+        specialArgs = {
+          inherit inputs self;
+        };
+        modules = [
+          nix-maid.nixosModules.default
+          ./hosts/mbp
+        ];
+      };
     };
   };
 }
