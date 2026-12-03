@@ -59,14 +59,14 @@ Hardware facts the modules must encode:
 
 ## Tasks
 
-- [ ] The root flake evaluates a `nixosConfigurations.mbp` whose hostname is `mbp` and whose bootloader is systemd-boot with EFI variable writes off
-- [ ] The initrd module list contains the SPI keyboard modules named above
-- [ ] Importing this host does not change the neo-nix toplevel attribute (neo-nix still evaluates)
-- [ ] The firmware closure contains `brcmfmac43602-pcie.bin` and the three board-file names, and the modprobe config contains `feature_disable=0x82000`
-- [ ] NetworkManager is enabled and Wi-Fi powersave is off
-- [ ] The patched CS8409 `.ko` is present on the pre-in-tree module path of the built system
-- [ ] The host README names the standard NixOS 26.05 ISO, the Apple EFI partition to keep, and the on-Mac checks: `nmcli device wifi list`, a connection, and a speaker test
-- [ ] The test plan commands pass
+- [x] The root flake evaluates a `nixosConfigurations.mbp` whose hostname is `mbp` and whose bootloader is systemd-boot with EFI variable writes off
+- [x] The initrd module list contains the SPI keyboard modules named above
+- [x] Importing this host does not change the neo-nix toplevel attribute (neo-nix still evaluates)
+- [x] The firmware closure contains `brcmfmac43602-pcie.bin` and the three board-file names, and the modprobe config contains `feature_disable=0x82000`
+- [x] NetworkManager is enabled and Wi-Fi powersave is off
+- [x] The patched CS8409 `.ko` is present on the pre-in-tree module path of the built system
+- [x] The host README names the standard NixOS 26.05 ISO, the Apple EFI partition to keep, and the on-Mac checks: `nmcli device wifi list`, a connection, and a speaker test
+- [x] The test plan commands pass
 
 ## Risks & mitigations
 
@@ -81,15 +81,15 @@ Hardware facts the modules must encode:
 
 Seam: the flake outputs `nixosConfigurations.mbp` and `nixosConfigurations.neo-nix`. Observe the built toplevel closure and the evaluated options, not module internals.
 
-- [ ] `nix build .#nixosConfigurations.mbp.config.system.build.toplevel`
-- [ ] `nix eval --raw .#nixosConfigurations.neo-nix.config.system.build.toplevel.outPath` prints a store path
-- [ ] From the `mbp` toplevel, the firmware tree contains `brcmfmac43602-pcie.bin` and the three `brcmfmac43602-pcie*.txt` names
-- [ ] The built `/etc/modprobe.d` (or `boot.extraModprobeConfig` in the closure) contains `feature_disable=0x82000`
-- [ ] The built system contains the patched `snd-hda-codec-cs8409.ko` on the extra-module path
-- [ ] `nix eval` of `mbp` reports `networking.hostName` = `mbp`, NetworkManager enabled, systemd-boot enabled, Limine disabled
+- [x] `nix build .#nixosConfigurations.mbp.config.system.build.toplevel`
+- [x] `nix eval --raw .#nixosConfigurations.neo-nix.config.system.build.toplevel.outPath` prints a store path
+- [x] From the `mbp` toplevel, the firmware tree contains `brcmfmac43602-pcie.bin` and the three `brcmfmac43602-pcie*.txt` names
+- [x] The built `/etc/modprobe.d` (or `boot.extraModprobeConfig` in the closure) contains `feature_disable=0x82000`
+- [x] The built system contains the patched `snd-hda-codec-cs8409.ko` on the extra-module path
+- [x] `nix eval` of `mbp` reports `networking.hostName` = `mbp`, NetworkManager enabled, systemd-boot enabled, Limine disabled
 
 ## Verification
 
-- [ ] Commands in the test plan pass on this worktree
-- [ ] `alejandra` on touched Nix files
-- [ ] No ADR added
+- [x] Commands in the test plan pass on this worktree
+- [x] `alejandra` on touched Nix files
+- [x] No ADR added
