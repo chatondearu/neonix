@@ -1,6 +1,6 @@
 # ADR-006 — PTT streaming STT via whisper-stream
 
-- **Status**: accepted
+- **Status**: accepted (happy path superseded by [[ADR-007-full-clip-dictation|ADR-007]] on 2026-12-03)
 - **Date**: 2026-11-25
 - **Tags**: #stt #ai #dictation
 - **GitHub**: [#31](https://github.com/chatondearu/neonix/issues/31) (child of [#29](https://github.com/chatondearu/neonix/issues/29))
@@ -10,6 +10,8 @@
 Dictation PTT recorded a WAV then POSTed the whole file after key-up (Parakeet OpenAI HTTP, whisper.cpp `/inference`, Wyoming after `AudioStop`). None of those paths emit a transcript before end-of-utterance. PRD-29 / PLAN-31 require a **local** streaming ASR that consumes PCM while the key is held, flush on release, no cloud, no overlay. Fake chunked full-file POSTs are forbidden.
 
 ## Decision
+
+Historical. New push-to-talk work follows [[ADR-007-full-clip-dictation|ADR-007]]. The decision below is the streaming experiment it replaced.
 
 Use **whisper.cpp `whisper-stream`** (already on neo-nix via `pkgs.whisper-cpp` + CUDA) with a dedicated **`ggml-small`** multilingual model under `/hdd/whisper/ggml-small.bin` (downloaded by `whisper-cpp-models.service`).
 

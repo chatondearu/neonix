@@ -1,6 +1,6 @@
 # PRD-29 — Quiet PTT notifications and local streaming STT
 
-- **Status**: approved
+- **Status**: approved (streaming-while-held goal superseded by [[PRD-48-dictation-full-clip|PRD-48]] / [[../foam/decisions/ADR-007-full-clip-dictation|ADR-007]] on 2026-12-03; notification and trigger rules still hold)
 - **GitHub**: [#29](https://github.com/chatondearu/neonix/issues/29)
 - **Date**: 2026-11-25
 - **Tags**: #product #stt

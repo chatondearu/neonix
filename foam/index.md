@@ -32,14 +32,16 @@ Index: [[decisions/index|All ADRs]]
 - [[decisions/ADR-003-nvme-system-migration|ADR-003]] — migrate neo-nix root to a new NVMe (accepted)
 - [[decisions/ADR-004-luks-lvm-hibernate|ADR-004]] — LUKS+LVM + encrypted swap for hibernate (accepted)
 - [[decisions/ADR-005-aitools-from-flake|ADR-005]] — ai-dev-kit from flake input (`nix/maid.nix`), not a local clone (accepted)
-- [[decisions/ADR-006-ptt-streaming-whisper-stream|ADR-006]] — PTT streaming STT via whisper-stream (accepted)
+- [[decisions/ADR-006-ptt-streaming-whisper-stream|ADR-006]] — PTT streaming STT via whisper-stream (accepted; happy path superseded by ADR-007)
+- [[decisions/ADR-007-full-clip-dictation|ADR-007]] — full-clip dictation, lexicon, local text cleanup (accepted)
 
 ## PRDs & plans
 
 | PRD | Status |
 | --- | ------ |
 | [[../prd/PRD-2-kiss-audit-harden\|PRD-2]] | approved |
-| [[../prd/PRD-29-dictation-ptt-quiet-streaming\|PRD-29]] | approved |
+| [[../prd/PRD-29-dictation-ptt-quiet-streaming\|PRD-29]] | approved (streaming goal superseded by PRD-48) |
+| [[../prd/PRD-48-dictation-full-clip\|PRD-48]] | approved |
 
 - PRD template: `prd/template.md`
 - Plan template: `plans/template.md`
