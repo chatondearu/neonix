@@ -4,18 +4,18 @@ Local push-to-talk dictation on neo-nix.
 
 ## Behavior
 
-- **Start** (`dictation-ptt start`): PipeWire WAV capture for watchers + **whisper-stream** session so PCM is decoded while the key is held.
-- **Stop** (`dictation-ptt stop`): stop the stream process, paste the last non-junk `-f` line of each whisper-stream window at focus (`wl-copy` + `Ctrl+Shift+V` via `wtype`). No residual-PCM flush on SIGINT. Stream death before stop → critical notify. No live overlay; no cloud STT.
-- **Happy path**: no desktop notifications (DMS DictationPtt widget is the status surface). Errors still notify at critical urgency.
+- **Start** (`dictation-ptt start`): PipeWire records one microphone clip for the whole press. `auto` and `stream` do not start `whisper-stream`.
+- **Stop** (`dictation-ptt stop`): send that WAV to the warm whisper.cpp server at `http://127.0.0.1:10311` (`/inference`), paste the transcript at focus (`wl-copy` + `Ctrl+Shift+V` via `wtype`), then restore the previous clipboard text. No cloud STT.
+- **Happy path**: no desktop notifications. Mic failure, empty capture, missing paste tools, and transcriber failure still notify at critical urgency. An empty transcript does not notify and does not paste.
 
 ## Configuration
 
 | Variable | Default | Meaning |
 | -------- | ------- | ------- |
-| `DICTATION_STT` | `auto` | `auto`/`stream` = streaming PTT; `parakeet`/`whisper`/`wyoming` = legacy batch after release |
-| `DICTATION_STREAM_MODEL` | `/hdd/whisper/ggml-small.bin` | ggml model for `whisper-stream` |
-| `DICTATION_STREAM_BIN` | `whisper-stream` | Streaming binary |
-| `DICTATION_STREAM_CAPTURE` | (unset) | Optional SDL capture device id |
-| `DICTATION_STREAM_NO_GPU` | (unset) | Set `1` to force CPU decode |
+| `DICTATION_STT` | `auto` | `auto`, `stream`, and `whisper` transcribe the clip with whisper.cpp. Any other value notifies and does not paste |
+| `DICTATION_WHISPER_URL` | `http://127.0.0.1:10311` | whisper.cpp server base URL (localhost only) |
+| `DICTATION_STT_TIMEOUT` | `60` | HTTP timeout in seconds |
 
-Operator details: `scripts/ai/dictation-ptt/README.md`. Decision: [[foam/decisions/ADR-006-ptt-streaming-whisper-stream|ADR-006]].
+`wyoming-faster-whisper` and `parakeet-asr` are not enabled. `whisper-cpp-asr` stays on so the model remains warm.
+
+Operator details: `scripts/ai/dictation-ptt/README.md`. Decision: [[foam/decisions/ADR-007-full-clip-dictation|ADR-007]].

@@ -1,18 +1,13 @@
 #!/usr/bin/env bash
-# Paste-once contract: start/stop writes wl-copy + wtype once, never while
-# listening. Same-window lines (real containment) keep the latest rewrite;
-# a shared 4-token prefix is not a window match (ADR-006).
+# Clipboard seam: save, paste once, restore — including an empty prior clipboard.
 set -euo pipefail
 ROOT="$(cd -- "$(dirname "$0")" && pwd)"
 export XDG_RUNTIME_DIR="${TMPDIR:-/tmp}/dictation-ptt-paste-$$"
 export XDG_CONFIG_HOME="$XDG_RUNTIME_DIR/config"
 export DICTATION_DATA_DIR="$XDG_RUNTIME_DIR/data"
 export DICTATION_STT=auto
-export DICTATION_STREAM_MODEL="$XDG_RUNTIME_DIR/fake-model.bin"
-export DICTATION_STREAM_BIN=whisper-stream
 mkdir -p "$XDG_RUNTIME_DIR/bin" "$DICTATION_DATA_DIR" "$XDG_CONFIG_HOME/dictation-ptt"
 export PATH="$XDG_RUNTIME_DIR/bin:$PATH"
-: >"$DICTATION_STREAM_MODEL"
 
 cat >"$XDG_CONFIG_HOME/dictation-ptt/config.json" <<'EOF'
 {"silence_enabled": false, "max_duration_enabled": false}
@@ -27,26 +22,29 @@ chmod +x "$XDG_RUNTIME_DIR/bin/notify-send"
 cat >"$XDG_RUNTIME_DIR/bin/pw-record" <<'EOF'
 #!/usr/bin/env bash
 out="${@: -1}"
-le32() { printf "$(printf '\\x%02x\\x%02x\\x%02x\\x%02x' $(( $1 & 255 )) $(( ($1 >> 8) & 255 )) $(( ($1 >> 16) & 255 )) $(( ($1 >> 24) & 255 )))"; }
-le16() { printf "$(printf '\\x%02x\\x%02x' $(( $1 & 255 )) $(( ($1 >> 8) & 255 )))"; }
-{
-  printf 'RIFF'; le32 32036; printf 'WAVEfmt '; le32 16; le16 1; le16 1
-  le32 16000; le32 32000; le16 2; le16 16; printf 'data'; le32 32000
-  dd if=/dev/zero bs=32000 count=1 status=none 2>/dev/null || head -c 32000 </dev/zero
-} >"$out"
+printf 'RIFF' >"$out"
 sleep 60
 EOF
 chmod +x "$XDG_RUNTIME_DIR/bin/pw-record"
 
 CLIP="$XDG_RUNTIME_DIR/clipboard.txt"
-: >"$XDG_RUNTIME_DIR/wl-copy.log"
-: >"$XDG_RUNTIME_DIR/wtype.log"
+COPYLOG="$XDG_RUNTIME_DIR/wl-copy.log"
 cat >"$XDG_RUNTIME_DIR/bin/wl-copy" <<EOF
 #!/usr/bin/env bash
-cat >"$CLIP"
-echo "WLCOPY" >>"${XDG_RUNTIME_DIR}/wl-copy.log"
+data=\$(cat)
+printf '%s' "\$data" >"$CLIP"
+printf '%s\n' "\$data" >>"$COPYLOG"
 EOF
 chmod +x "$XDG_RUNTIME_DIR/bin/wl-copy"
+
+cat >"$XDG_RUNTIME_DIR/bin/wl-paste" <<EOF
+#!/usr/bin/env bash
+if [[ ! -s "$CLIP" ]]; then
+  exit 1
+fi
+cat "$CLIP"
+EOF
+chmod +x "$XDG_RUNTIME_DIR/bin/wl-paste"
 
 cat >"$XDG_RUNTIME_DIR/bin/wtype" <<'EOF'
 #!/usr/bin/env bash
@@ -55,140 +53,64 @@ exit 0
 EOF
 chmod +x "$XDG_RUNTIME_DIR/bin/wtype"
 
-install_stream() {
-  cat >"$XDG_RUNTIME_DIR/bin/whisper-stream" <<'EOF'
+cat >"$XDG_RUNTIME_DIR/bin/python3" <<'EOF'
 #!/usr/bin/env bash
-out=""
-while [[ $# -gt 0 ]]; do
-  case "$1" in
-    -f) out="$2"; shift 2 ;;
-    *) shift ;;
-  esac
-done
-cat "${XDG_RUNTIME_DIR}/stream-fixture.txt" >"$out"
-sleep 60
+echo "bonjour tout le monde"
+exit 0
 EOF
-  chmod +x "$XDG_RUNTIME_DIR/bin/whisper-stream"
-}
+chmod +x "$XDG_RUNTIME_DIR/bin/python3"
 
 run_session() {
-  rm -f "$CLIP" "$XDG_RUNTIME_DIR/wl-copy.log" "$XDG_RUNTIME_DIR/wtype.log"
-  : >"$XDG_RUNTIME_DIR/wl-copy.log"
+  rm -f "$COPYLOG" "$XDG_RUNTIME_DIR/wtype.log" "$XDG_RUNTIME_DIR/notify.log"
+  : >"$COPYLOG"
   : >"$XDG_RUNTIME_DIR/wtype.log"
-  install_stream
   "$ROOT/dictation-ptt.sh" start
   "$ROOT/dictation-ptt.sh" status | head -1 | grep -qx listening
-  local live_wl live_wt
-  live_wl="$(wc -l <"$XDG_RUNTIME_DIR/wl-copy.log")"
-  live_wt="$(wc -l <"$XDG_RUNTIME_DIR/wtype.log")"
+  test "$(wc -l <"$COPYLOG")" -eq 0
+  test "$(wc -l <"$XDG_RUNTIME_DIR/wtype.log")" -eq 0
   "$ROOT/dictation-ptt.sh" stop
   "$ROOT/dictation-ptt.sh" status | head -1 | grep -qx idle
-  WLCOPY_COUNT="$(wc -l <"$XDG_RUNTIME_DIR/wl-copy.log")"
-  WTYPE_COUNT="$(wc -l <"$XDG_RUNTIME_DIR/wtype.log")"
-  CLIP_TEXT=""
-  [[ -f "$CLIP" ]] && CLIP_TEXT="$(cat "$CLIP")"
-  LIVE_WLCOPY="$live_wl"
-  LIVE_WTYPE="$live_wt"
+  test "$(wc -l <"$XDG_RUNTIME_DIR/wtype.log")" -eq 1
+  grep -q -- "-M ctrl -M shift v" "$XDG_RUNTIME_DIR/wtype.log"
+  test ! -f "$XDG_RUNTIME_DIR/notify.log"
 }
 
-verdict() {
-  local name="$1" expected="$2"
-  local partials=no
-  if [[ "$CLIP_TEXT" != "$expected" ]]; then
-    partials=yes
-  fi
-  printf 'CASE=%s LIVE_WLCOPY=%s LIVE_WTYPE=%s WLCOPY=%s WTYPE=%s PARTIALS_PASTED=%s\n' \
-    "$name" "$LIVE_WLCOPY" "$LIVE_WTYPE" "$WLCOPY_COUNT" "$WTYPE_COUNT" "$partials"
-  printf 'EXPECTED=%s\n' "$expected"
-  printf 'CLIPBOARD=%s\n' "$CLIP_TEXT"
-  if [[ "$LIVE_WLCOPY" -ne 0 || "$LIVE_WTYPE" -ne 0 ]]; then
-    echo "FAIL: paste while listening"
-    return 1
-  fi
-  if [[ "$WLCOPY_COUNT" -ne 1 || "$WTYPE_COUNT" -ne 1 ]]; then
-    echo "FAIL: paste count is not one"
-    return 1
-  fi
-  if [[ "$partials" == yes ]]; then
-    echo "FAIL: pasted text is not the final utterance"
-    return 1
-  fi
-  echo "PASS"
-}
-
-failed=0
-
-# Same-window prefix rewrites collapse to the latest line.
-cat >"$XDG_RUNTIME_DIR/stream-fixture.txt" <<'EOF'
-bonjour
-bonjour tout le
-bonjour tout le monde
-EOF
+printf 'ancien' >"$CLIP"
 run_session
-verdict prefix "bonjour tout le monde" || failed=1
+mapfile -t copies <"$COPYLOG"
+test "${copies[0]}" = "bonjour tout le monde"
+test "${copies[1]}" = "ancien"
+test "$(wc -l <"$COPYLOG")" -eq 2
+test "$(cat "$CLIP")" = "ancien"
 
-# Shared 4-word prefix without containment: two windows, both kept.
-cat >"$XDG_RUNTIME_DIR/stream-fixture.txt" <<'EOF'
-Il faut que je parte.
-Il faut que je mange avant.
-EOF
+: >"$CLIP"
 run_session
-verdict prefix_collision "Il faut que je parte. Il faut que je mange avant." || failed=1
+mapfile -t copies <"$COPYLOG"
+test "${copies[0]}" = "bonjour tout le monde"
+test "${copies[1]}" = ""
+test "$(wc -l <"$COPYLOG")" -eq 2
+test ! -s "$CLIP"
 
-cat >"$XDG_RUNTIME_DIR/stream-fixture.txt" <<'EOF'
-C'est pour ça que je voulais tester.
-C'est pour ça que ça marche pas.
+# wtype failure still restores the clipboard and notifies.
+cat >"$XDG_RUNTIME_DIR/bin/wtype" <<'EOF'
+#!/usr/bin/env bash
+echo "WTYPE:$*" >>"${XDG_RUNTIME_DIR}/wtype.log"
+exit 1
 EOF
-run_session
-verdict prefix_collision_longer_first "C'est pour ça que je voulais tester. C'est pour ça que ça marche pas." || failed=1
+chmod +x "$XDG_RUNTIME_DIR/bin/wtype"
+printf 'ancien' >"$CLIP"
+rm -f "$COPYLOG" "$XDG_RUNTIME_DIR/notify.log"
+"$ROOT/dictation-ptt.sh" start
+set +e
+"$ROOT/dictation-ptt.sh" stop
+stop_rc=$?
+set -e
+test "$stop_rc" -ne 0
+grep -q "wtype" "$XDG_RUNTIME_DIR/notify.log"
+mapfile -t copies <"$COPYLOG"
+test "${copies[0]}" = "bonjour tout le monde"
+test "${copies[1]}" = "ancien"
+test "$(cat "$CLIP")" = "ancien"
+"$ROOT/dictation-ptt.sh" status | head -1 | grep -qx idle
 
-# Containment: later shorter rewrite wins (not the longer first line).
-cat >"$XDG_RUNTIME_DIR/stream-fixture.txt" <<'EOF'
-Le chat est sur le tapis merci d
-Le chat est sur le tapis
-EOF
-run_session
-verdict latest_shorter "Le chat est sur le tapis" || failed=1
-
-# Short French tokens must not match inside a previous word (Ça.→a in avant).
-cat >"$XDG_RUNTIME_DIR/stream-fixture.txt" <<'EOF'
-Il faut que je mange avant.
-Ça.
-EOF
-run_session
-verdict short_ca "Il faut que je mange avant. Ça." || failed=1
-
-cat >"$XDG_RUNTIME_DIR/stream-fixture.txt" <<'EOF'
-C'est pour ça que je voulais tester.
-Est.
-EOF
-run_session
-verdict short_est "C'est pour ça que je voulais tester. Est." || failed=1
-
-# 1-token infix must not replace a previous sentence that already has that word.
-cat >"$XDG_RUNTIME_DIR/stream-fixture.txt" <<'EOF'
-C'est pour ça que je voulais tester.
-Ça.
-EOF
-run_session
-verdict infix_ca "C'est pour ça que je voulais tester. Ça." || failed=1
-
-cat >"$XDG_RUNTIME_DIR/stream-fixture.txt" <<'EOF'
-Le chat est sur le tapis.
-Est.
-EOF
-run_session
-verdict infix_est "Le chat est sur le tapis. Est." || failed=1
-
-cat >"$XDG_RUNTIME_DIR/stream-fixture.txt" <<'EOF'
-Il a faim.
-Ça.
-EOF
-run_session
-verdict infix_a "Il a faim. Ça." || failed=1
-
-if [[ "$failed" -ne 0 ]]; then
-  echo "LOOP=RED"
-  exit 1
-fi
-echo "LOOP=GREEN"
+echo OK

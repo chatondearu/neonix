@@ -1,6 +1,6 @@
 # PLAN-49 — Transcribe the full clip with warm whisper.cpp
 
-- **Status**: draft
+- **Status**: implemented
 - **PRD**: [[../prd/PRD-48-dictation-full-clip|PRD-48]]
 - **GitHub**: [#49](https://github.com/chatondearu/neonix/issues/49)
 - **Date**: 2026-12-03
@@ -47,13 +47,13 @@ Explicit `parakeet` and `wyoming` modes called services that will no longer be r
 
 ## Tasks
 
-- [ ] `auto` and `stream` capture audio and never spawn `whisper-stream` (acceptance: a start/stop with a stub transcriber does not exec that binary)
-- [ ] Release transcribes the captured wav via the whisper.cpp HTTP client and pastes the returned text
-- [ ] The clipboard value from before the paste is the clipboard value after the paste
-- [ ] Mic failure, empty capture, missing paste tools, and transcriber failure still notify at critical urgency; success does not notify
-- [ ] Nix evaluation no longer enables Wyoming faster-whisper or Parakeet; whisper.cpp ASR stays enabled
-- [ ] Operator docs match ADR-007 for the happy path
-- [ ] Existing dictation tests pass, updated where they assumed streaming
+- [x] `auto` and `stream` capture audio and never spawn `whisper-stream` (acceptance: a start/stop with a stub transcriber does not exec that binary)
+- [x] Release transcribes the captured wav via the whisper.cpp HTTP client and pastes the returned text
+- [x] The clipboard value from before the paste is the clipboard value after the paste
+- [x] Mic failure, empty capture, missing paste tools, and transcriber failure still notify at critical urgency; success does not notify
+- [x] Nix evaluation no longer enables Wyoming faster-whisper or Parakeet; whisper.cpp ASR stays enabled
+- [x] Operator docs match ADR-007 for the happy path
+- [x] Existing dictation tests pass, updated where they assumed streaming
 
 ## Risks & mitigations
 
@@ -71,12 +71,12 @@ Seams:
 - Clipboard: save, paste, restore, including an empty prior clipboard
 - Nix: the two retired units are absent from the built system; `whisper-cpp-asr` remains
 
-- [ ] Dictation unit tests pass
-- [ ] A stubbed transcriber proves the wav path and the clipboard round-trip without a microphone
-- [ ] `nix-instantiate` / flake eval shows the retired units gone
+- [x] Dictation unit tests pass
+- [x] A stubbed transcriber proves the wav path and the clipboard round-trip without a microphone
+- [x] `nix-instantiate` / flake eval shows the retired units gone
 
 ## Verification
 
-- [ ] Tests in the dictation package pass
-- [ ] Alejandra on touched Nix
-- [ ] README and `doc/dictation-ptt.md` updated
+- [x] Tests in the dictation package pass
+- [x] Alejandra on touched Nix
+- [x] README and `doc/dictation-ptt.md` updated

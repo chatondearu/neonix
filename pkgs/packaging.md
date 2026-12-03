@@ -27,7 +27,7 @@ dpkg -c ./application-name.deb
 | `llama-cpp` (`nixpkgs-cuda`)               | High compile    | Only GPU path for `llama-server`; build with `nix build .#llama-cpp-cuda` |
 | `llama-cpp` (`prebuilt-cpu`)               | Fast            | Official ubuntu binaries, **no CUDA**                                     |
 | `llama-swap`, `ollama`, `opencode`         | Fast            | Prebuilt releases                                                         |
-| `faster-whisper` + `large-v3-turbo` + CUDA | Service closure | Stays in system when enabled; model download at runtime                   |
+| `faster-whisper` + `large-v3-turbo` + CUDA | Service closure | Not enabled (ADR-007). Model download only if the unit is turned back on |
 | `piper` + CUDA                             | Medium          | Voice model download at runtime                                           |
 | `openwakeword`                             | Low             |                                                                           |
 

@@ -14,35 +14,16 @@ STATE_FILE="$STATE_DIR/state"
 LISTEN_STARTED_FILE="$STATE_DIR/listening_started"
 PID_FILE="$STATE_DIR/record.pid"
 ERR_FILE="$STATE_DIR/transcribe.err"
-STREAM_OUT_FILE="$STATE_DIR/stream.txt"
-STREAM_SNAPSHOT_FILE="$STATE_DIR/stream.snapshot"
-STREAM_ERR_FILE="$STATE_DIR/stream.err"
 WAV_FILE="$DATA_DIR/capture.wav"
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-TRANSCRIBE="${DICTATION_TRANSCRIBE:-$SCRIPT_DIR/wyoming_transcribe.py}"
-OPENAI_TRANSCRIBE="${DICTATION_OPENAI_TRANSCRIBE:-$SCRIPT_DIR/openai_transcribe.py}"
 WHISPER_CPP_TRANSCRIBE="${DICTATION_WHISPER_CPP_TRANSCRIBE:-$SCRIPT_DIR/whisper_cpp_transcribe.py}"
-WYOMING_URI="${DICTATION_WYOMING_URI:-tcp://127.0.0.1:10300}"
-PARAKEET_URL="${DICTATION_PARAKEET_URL:-http://127.0.0.1:10310/v1}"
 WHISPER_URL="${DICTATION_WHISPER_URL:-http://127.0.0.1:10311}"
 STT_MODE="${DICTATION_STT:-auto}"
 STT_TIMEOUT="${DICTATION_STT_TIMEOUT:-60}"
-STREAM_BIN="${DICTATION_STREAM_BIN:-whisper-stream}"
-STREAM_MODEL="${DICTATION_STREAM_MODEL:-/hdd/whisper/ggml-small.bin}"
-STREAM_STEP_MS="${DICTATION_STREAM_STEP_MS:-500}"
-STREAM_LENGTH_MS="${DICTATION_STREAM_LENGTH_MS:-5000}"
-STREAM_KEEP_MS="${DICTATION_STREAM_KEEP_MS:-200}"
 NOTIFY_TITLE="Dictation"
 NOTIFY_ID=991031
 
-# auto|stream: decode while held via whisper-stream (ADR-006).
-# parakeet|whisper|wyoming: legacy batch POST/Wyoming after release.
-uses_streaming_stt() {
-  case "$STT_MODE" in
-    auto | stream) return 0 ;;
-    *) return 1 ;;
-  esac
-}
+# auto|stream|whisper: one PipeWire clip, then localhost whisper.cpp (ADR-007).
 
 ensure_state_dir() {
   mkdir -p "$STATE_DIR" "$DATA_DIR"
@@ -202,171 +183,6 @@ stop_stream_process() {
   fi
 }
 
-# Start whisper-stream so PCM is decoded while the key is held (not after release).
-start_stream_session() {
-  if ! command -v "$STREAM_BIN" >/dev/null 2>&1; then
-    notify_err "whisper-stream introuvable (whisper-cpp)."
-    return 1
-  fi
-  if [[ ! -f "$STREAM_MODEL" ]]; then
-    notify_err "Modèle streaming introuvable: $STREAM_MODEL"
-    return 1
-  fi
-
-  rm -f "$STREAM_OUT_FILE" "$STREAM_ERR_FILE"
-  : >"$STREAM_OUT_FILE"
-
-  local -a cmd=(
-    "$STREAM_BIN"
-    -m "$STREAM_MODEL"
-    -l fr
-    -f "$STREAM_OUT_FILE"
-    --step "$STREAM_STEP_MS"
-    --length "$STREAM_LENGTH_MS"
-    --keep "$STREAM_KEEP_MS"
-    --no-fallback
-  )
-  if [[ -n "${DICTATION_STREAM_CAPTURE:-}" ]]; then
-    cmd+=(-c "$DICTATION_STREAM_CAPTURE")
-  fi
-  if [[ "${DICTATION_STREAM_NO_GPU:-}" == "1" ]]; then
-    cmd+=(-ng)
-  fi
-
-  "${cmd[@]}" 9>&- >>"$STREAM_ERR_FILE" 2>&1 &
-  local stream_pid=$!
-  disown "$stream_pid" 2>/dev/null || true
-  printf '%s\n' "$stream_pid" >"$STREAM_PID_FILE"
-
-  if ! kill -0 "$stream_pid" 2>/dev/null; then
-    rm -f "$STREAM_PID_FILE"
-    notify_err "Échec démarrage whisper-stream."
-    return 1
-  fi
-  return 0
-}
-
-finalize_stream_text() {
-  local src="$STREAM_OUT_FILE"
-  [[ -f "$STREAM_SNAPSHOT_FILE" ]] && src="$STREAM_SNAPSHOT_FILE"
-  [[ -f "$src" ]] || return 0
-  # Inline awk: Nix flakes omit untracked sibling files from the package src,
-  # which left stop stuck in transcribing (awk -f missing + set -e).
-  # Same window: 1-token overlap only as prefix; ≥2 tokens may infix.
-  # Last rewrite wins (ADR-006).
-  # shortcut: no --keep-context; it chained outro hallucinations. Upgrade if
-  # a French initial-prompt lands in whisper-stream.
-  local prog
-  prog=$(cat <<'AWK'
-function fold(s, t) {
-  t = tolower(s)
-  gsub(/’/, "'", t)
-  gsub(/[çÇ]/, "c", t)
-  return t
-}
-function is_filler_tok(w, t) {
-  t = fold(w)
-  gsub(/[.,;:!?…«»"()\-]/, "", t)
-  return (t ~ /^(euh|heu+|hum+|hmm+|hm|uh+|um+|pff|bah)$/)
-}
-function is_filler_line(s, n, i, w, keep) {
-  n = split(s, w, / +/)
-  keep = 0
-  for (i = 1; i <= n; i++) {
-    if (w[i] == "" || w[i] == "..." || w[i] == "…") continue
-    if (is_filler_tok(w[i])) continue
-    keep = 1
-    break
-  }
-  return (keep == 0)
-}
-function is_junk(s, t) {
-  if (s == "" || s == "..." || s == "…") return 1
-  if (s ~ /^\.{2,}$/) return 1
-  if (s ~ /^\[[^]]+\]$/) return 1
-  if (s ~ /^\*.*\*$/) return 1
-  t = fold(s)
-  if (t ~ /sous-titres/ || t ~ /amara\.org/) return 1
-  if (t ~ /merci d.avoir regard/) return 1
-  if (t ~ /cette vid[eé]o/) return 1
-  if (t ~ /abonnez-vous/ || t ~ /vous abonner/ || t ~ /abonner . la cha/) return 1
-  if (t ~ /dans la description/) return 1
-  if (t ~ /like and subscribe/ || t ~ /thanks for watching/) return 1
-  if (t ~ /bruit de /) return 1
-  if (t ~ /^[a-z0-9.-]+\.(com|org|net|fr)\.?$/) return 1
-  if (is_filler_line(s)) return 1
-  return 0
-}
-function norm(s, t) {
-  t = fold(s)
-  gsub(/n'/, " ", t)
-  gsub(/[^a-z0-9 ]/, "", t)
-  gsub(/^ne /, "", t)
-  gsub(/ ne /, " ", t)
-  gsub(/  +/, " ", t)
-  sub(/^ +/, "", t)
-  sub(/ +$/, "", t)
-  return t
-}
-function is_span(short, long, n, pos) {
-  n = split(short, _sp, / +/)
-  if (n < 1) return 0
-  pos = index(" " long " ", " " short " ")
-  if (pos < 1) return 0
-  if (n == 1) return (pos == 1)
-  return 1
-}
-function is_rev(a, b, na, nb) {
-  na = norm(a)
-  nb = norm(b)
-  if (na == "" || nb == "") return 0
-  if (length(na) <= length(nb))
-    return is_span(na, nb)
-  return is_span(nb, na)
-}
-function wordkey(w, t) {
-  t = fold(w)
-  gsub(/[.,;:!?…«»"()\-]/, "", t)
-  return t
-}
-function scrub(s, n, i, w, prev, out, k) {
-  gsub(/\*[^*]*\*/, " ", s)
-  n = split(s, w, / +/)
-  prev = ""
-  out = ""
-  for (i = 1; i <= n; i++) {
-    if (w[i] == "") continue
-    if (is_filler_tok(w[i])) continue
-    k = wordkey(w[i])
-    if (k != "" && k == prev) continue
-    prev = k
-    if (out != "") out = out " "
-    out = out w[i]
-  }
-  return out
-}
-function commit() {
-  if (cur == "") return
-  if (acc != "") acc = acc " "
-  acc = acc cur
-  cur = ""
-}
-NF == 0 { next }
-is_junk($0) { next }
-cur == "" { cur = $0; next }
-is_rev(cur, $0) { cur = $0; next }
-{ commit(); cur = $0 }
-END {
-  commit()
-  print scrub(acc)
-}
-AWK
-)
-  tr -d '\r' <"$src" \
-    | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' \
-    | awk "$prog" || true
-}
-
 worker_pid_alive() {
   local f="$1" pid=""
   [[ -f "$f" ]] || return 1
@@ -385,7 +201,7 @@ cmd_start() {
   fi
   stop_stream_process
   stop_recording_process
-  rm -f "$WAV_FILE" "$STREAM_OUT_FILE" "$STREAM_SNAPSHOT_FILE" "$STREAM_ERR_FILE"
+  rm -f "$WAV_FILE"
 
   if ! command -v pw-record >/dev/null 2>&1; then
     set_state idle
@@ -414,14 +230,6 @@ cmd_start() {
     exit 1
   fi
 
-  if uses_streaming_stt; then
-    if ! start_stream_session; then
-      stop_recording_process
-      set_state idle
-      exit 1
-    fi
-  fi
-
   set_state listening
   start_watchers
 }
@@ -440,19 +248,17 @@ stop_prepare_listening() {
   fi
 
   stop_recording_process
+  stop_stream_process
 
-  if ! uses_streaming_stt; then
-    if [[ ! -f "$WAV_FILE" ]] || [[ ! -s "$WAV_FILE" ]]; then
-      set_state idle
-      notify_err "Enregistrement vide ou manquant."
-      return 1
-    fi
+  if [[ ! -f "$WAV_FILE" ]] || [[ ! -s "$WAV_FILE" ]]; then
+    set_state idle
+    notify_err "Enregistrement vide ou manquant."
+    return 1
   fi
 
-  if ! command -v wl-copy >/dev/null 2>&1 || ! command -v wtype >/dev/null 2>&1; then
-    stop_stream_process
+  if ! command -v wl-copy >/dev/null 2>&1 || ! command -v wl-paste >/dev/null 2>&1 || ! command -v wtype >/dev/null 2>&1; then
     set_state idle
-    notify_err "wl-copy ou wtype manquant."
+    notify_err "wl-copy, wl-paste ou wtype manquant."
     return 1
   fi
 
@@ -461,59 +267,23 @@ stop_prepare_listening() {
 }
 
 paste_transcript() {
-  local text="$1"
+  local text="$1" saved="" rc=0
+  # shortcut: text clipboard only; a non-text selection is restored empty.
+  saved="$(wl-paste --no-newline 2>/dev/null || true)"
   printf '%s' "$text" | wl-copy
   sleep 0.05
-  # Ctrl+Shift+V: works in terminals (Ghostty) and most GUI apps
-  wtype -M ctrl -M shift v -m shift -m ctrl
+  # Ctrl+Shift+V: works in terminals (Ghostty) and most GUI apps.
+  wtype -M ctrl -M shift v -m shift -m ctrl || rc=$?
+  sleep 0.05
+  printf '%s' "$saved" | wl-copy
   set_state idle
-}
-
-# Stop whisper-stream, take last decoded step text, paste. No batch HTTP POST.
-# Note: whisper-stream has no SIGINT flush of residual PCM; stop pastes the
-# last completed step already written to -f (shortcut: last ~step window may
-# be truncated, upgrade if upstream adds a clean shutdown decode).
-stop_stream_flush_and_paste() {
-  local stream_alive=0 stream_pid=""
-  if [[ -f "$STREAM_PID_FILE" ]]; then
-    stream_pid="$(tr -d '[:space:]' <"$STREAM_PID_FILE" || true)"
-    if [[ -n "$stream_pid" ]] && kill -0 "$stream_pid" 2>/dev/null; then
-      stream_alive=1
-    fi
-  fi
-
-  # Snapshot before kill: shutdown wait used to append silence hallucinations.
-  local text
-  text="$(finalize_stream_text || true)"
-
-  stop_stream_process
-
-  if [[ "$(get_state)" != "transcribing" ]]; then
-    return 0
-  fi
-
-  if ((stream_alive == 0)); then
-    local err
-    err="$(tail -n 8 "$STREAM_ERR_FILE" 2>/dev/null | tr '\n' ' ' | sed 's/[[:space:]]*$//')"
-    set_state idle
-    notify_err "STT / stream: ${err:-whisper-stream arrêté}"
+  if ((rc != 0)); then
+    notify_err "Collage impossible (wtype)."
     return 1
   fi
-
-  if [[ -z "$text" ]]; then
-    set_state idle
-    return 0
-  fi
-
-  paste_transcript "$text"
 }
 
 stop_transcribe_and_paste() {
-  if uses_streaming_stt; then
-    stop_stream_flush_and_paste
-    return
-  fi
-
   run_tracked() {
     local pid rc
     "$@" 9>&- &
@@ -525,25 +295,14 @@ stop_transcribe_and_paste() {
     return "$rc"
   }
 
-  run_openai() {
-    local base="$1"
-    run_tracked python3 "$OPENAI_TRANSCRIBE" --base-url "$base" --language fr --timeout "$STT_TIMEOUT" "$WAV_FILE"
-  }
-
-  run_wyoming() {
-    run_tracked python3 "$TRANSCRIBE" --uri "$WYOMING_URI" --language fr "$WAV_FILE"
-  }
-
   run_whisper() {
     run_tracked python3 "$WHISPER_CPP_TRANSCRIBE" --base-url "$WHISPER_URL" --language fr --timeout "$STT_TIMEOUT" "$WAV_FILE"
   }
 
   transcribe_routed() {
     case "$STT_MODE" in
-      parakeet) run_openai "$PARAKEET_URL" ;;
-      whisper) run_whisper ;;
-      wyoming) run_wyoming ;;
-      *) notify_err "DICTATION_STT invalide: $STT_MODE"; return 1 ;;
+      auto | stream | whisper) run_whisper ;;
+      *) echo "DICTATION_STT invalide: $STT_MODE" >&2; return 1 ;;
     esac
   }
 
@@ -577,11 +336,6 @@ cmd_stop() {
   if [[ "$(get_state)" != "listening" ]]; then
     stop_watchers
     exit 0
-  fi
-  # Freeze decoded text at key-up before we stall killing pw-record /
-  # whisper-stream (those used to keep writing silence hallucinations).
-  if uses_streaming_stt && [[ -f "$STREAM_OUT_FILE" ]]; then
-    cp -f "$STREAM_OUT_FILE" "$STREAM_SNAPSHOT_FILE" || true
   fi
   stop_watchers
 

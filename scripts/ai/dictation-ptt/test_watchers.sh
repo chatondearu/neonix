@@ -6,7 +6,7 @@ export XDG_CONFIG_HOME="$XDG_RUNTIME_DIR/config"
 export DICTATION_DATA_DIR="$XDG_RUNTIME_DIR/data"
 export DICTATION_BIN="$ROOT/dictation-ptt.sh"
 export DICTATION_CONFIG="$XDG_CONFIG_HOME/dictation-ptt/config.json"
-export DICTATION_STT=wyoming
+export DICTATION_STT=auto
 mkdir -p "$XDG_RUNTIME_DIR/bin" "$DICTATION_DATA_DIR" "$XDG_CONFIG_HOME/dictation-ptt"
 export PATH="$XDG_RUNTIME_DIR/bin:$PATH"
 
@@ -36,7 +36,7 @@ wait
 EOF
 chmod +x "$XDG_RUNTIME_DIR/bin/pw-record"
 
-for c in wl-copy wtype curl; do
+for c in wl-copy wl-paste wtype curl; do
   printf '#!/usr/bin/env bash\nexit 0\n' >"$XDG_RUNTIME_DIR/bin/$c"
   chmod +x "$XDG_RUNTIME_DIR/bin/$c"
 done

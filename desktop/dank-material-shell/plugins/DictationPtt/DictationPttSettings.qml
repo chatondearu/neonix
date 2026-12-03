@@ -90,7 +90,7 @@ PluginSettings {
         // System units; may require privileges — best-effort, ignore failures.
         Quickshell.execDetached([
             "bash", "-c",
-            "systemctl restart parakeet-asr whisper-cpp-asr 2>/dev/null || true; systemctl --user restart parakeet-asr whisper-cpp-asr 2>/dev/null || true"
+            "systemctl restart whisper-cpp-asr 2>/dev/null || true; systemctl --user restart whisper-cpp-asr 2>/dev/null || true"
         ]);
     }
 
