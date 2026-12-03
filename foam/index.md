@@ -42,6 +42,7 @@ Index: [[decisions/index|All ADRs]]
 | [[../prd/PRD-2-kiss-audit-harden\|PRD-2]] | approved |
 | [[../prd/PRD-29-dictation-ptt-quiet-streaming\|PRD-29]] | approved (streaming goal superseded by PRD-48) |
 | [[../prd/PRD-48-dictation-full-clip\|PRD-48]] | approved |
+| [[../prd/PRD-52-mbp-a1707\|PRD-52]] | approved |
 
 - PRD template: `prd/template.md`
 - Plan template: `plans/template.md`
