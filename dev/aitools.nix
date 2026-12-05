@@ -29,7 +29,9 @@
     };
     tmux = {
       clipboard = "wayland";
-      persist.enable = true;
+      # persist.enable toggles resurrect+continuum together; continuum restore
+      # revives status=done panes (cdamux/docs/restore.md, kit #479 / PR #480).
+      persist.enable = false;
     };
     mosh.enable = true;
     cdamuxd.enable = true;
@@ -72,16 +74,16 @@
     }
   ];
 
-  # After login: recreate dormant registry sessions on their agent conversation.
+  # After login: last global orch + resumable workers (ADR-009; never --all).
   systemd.user.services.cdamux-restore-dormant = {
-    description = "Restore dormant cdamux agent sessions (registry ADR-009)";
+    description = "Restore last global orch and resumable workers (ADR-009)";
     after = ["default.target"];
     wantedBy = ["default.target"];
     unitConfig.ConditionUser = "!dms-greeter";
     serviceConfig = {
       Type = "oneshot";
       # System binary — avoid ~/.nix-profile shadowing an old cdamux.
-      ExecStart = "/run/current-system/sw/bin/cdamux restore --all";
+      ExecStart = "/run/current-system/sw/bin/cdamux restore --last-orch";
       Environment = [
         "PATH=/run/current-system/sw/bin:%h/.local/bin"
         "CDAMUX_HOME=/home/chaton/.local/state/cdamux"
