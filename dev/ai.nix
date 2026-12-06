@@ -47,6 +47,15 @@ in {
   # Module has no services.neomind.channel; status reads NEOMIND_CHANNEL (default prod).
   systemd.services.neomind.environment.NEOMIND_CHANNEL = "canary";
   systemd.services.neomind.environment.CDAMUX_HOME = "/home/chaton/.local/state/cdamux";
+  # ProtectHome remounts /home ro; cdamux must write this home; switch to
+  # services.neomind.cdamuxHome after nix flake update neomind.
+  # Locked neomind has no ReadWritePaths; list the unit's writable dirs too
+  # (serviceConfig lists do not always concat with a later module).
+  systemd.services.neomind.serviceConfig.ReadWritePaths = [
+    "/home/chaton/.local/share/neomind"
+    "/home/chaton/.cache/nix"
+    "/home/chaton/.local/state/cdamux"
+  ];
   systemd.services.neomind.serviceConfig.ExecStart = lib.mkForce "${pkgs.writeShellScript "neomind-run" ''
     export NEOMIND_MODEL_KEY="''${LLAMA_SWAP_API_KEY:?}"
     exec ${config.services.neomind.package}/bin/neomind run
