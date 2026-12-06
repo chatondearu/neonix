@@ -69,6 +69,10 @@
             [[projects.roots]]
             path = "/home/chaton/etc/nixos"
             label = "nixos"
+
+            # Fil 2026-12-06, global orch cap.
+            [orchestrator]
+            max_workers = 12
           ''
         )
       );
