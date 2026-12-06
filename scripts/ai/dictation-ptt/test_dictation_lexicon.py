@@ -166,6 +166,27 @@ def test_defaults_match_plan() -> None:
     assert lex.LLM_TIMEOUT_SECONDS == 20.0
 
 
+def test_finish_second_pass_keeps_existing_to() -> None:
+    item = lex.Lexicon(replacements=(("aa bb", "xx aa"), ("aa", "ZZ")))
+
+    def punct(text: str, _lexicon: lex.Lexicon) -> str:
+        return text + "."
+
+    paste = lex.finish_transcript("aa bb", item, cleanup=punct)
+    assert paste.text == "xx aa."
+    assert paste.notices == ()
+
+    def put_back(text: str, _lexicon: lex.Lexicon) -> str:
+        return text + " aa."
+
+    paste = lex.finish_transcript("aa bb", item, cleanup=put_back)
+    assert paste.text == "xx aa ZZ."
+
+    hyphen = lex.Lexicon(replacements=(("neo nix", "neo-nix"), ("neo", "Neo")))
+    paste = lex.finish_transcript("use neo nix today", hyphen, cleanup=punct)
+    assert paste.text == "use neo-nix today."
+
+
 def test_finish_pastes_cleaned_text_and_keeps_replacement() -> None:
     def cleanup(text: str, _lexicon: lex.Lexicon) -> str:
         assert text == "voir Graphify ici"
