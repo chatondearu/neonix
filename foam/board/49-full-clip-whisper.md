@@ -1,8 +1,8 @@
 ---
 title: "feat(dictation-ptt): transcribe the full clip with warm whisper.cpp and paste"
-status: in-review
+status: done
 priority: P0
-updated: 2026-12-03
+updated: 2026-12-06
 github_issue: 49
 ---
 
