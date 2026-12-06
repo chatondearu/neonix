@@ -1,10 +1,9 @@
 ---
 title: "feat(dictation-ptt): apply a lexicon, then a local LLM cleanup"
-status: ready
+status: done
 priority: P0
-updated: 2026-12-03
+updated: 2026-12-06
 github_issue: 50
-blocked_by: [49]
 ---
 
 ## Goal
