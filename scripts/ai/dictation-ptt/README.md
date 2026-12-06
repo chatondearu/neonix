@@ -1,6 +1,6 @@
 # dictation-ptt
 
-Local dictation (hold or toggle): a press records one microphone clip with PipeWire. Release sends that file to the warm local whisper.cpp server and pastes the transcript at focus (`Ctrl+Shift+V` via `wtype`), then puts the previous clipboard text back. No cloud STT, no `whisper-stream`, no live overlay.
+Local dictation (hold or toggle): a press records one microphone clip with PipeWire. Release sends that file to the warm local whisper.cpp server, applies `lexicon.json`, asks llama-swap to clean the text, and pastes at focus (`Ctrl+Shift+V` via `wtype`), then puts the previous clipboard text back. No cloud STT, no `whisper-stream`, no live overlay. Audio is not sent to llama-swap.
 
 WAV captures (for silence / max-duration watchers) go under `/tmp/dictation-ptt-$UID/` (not the small `XDG_RUNTIME_DIR` tmpfs) so long sessions cannot fill the session runtime.
 
@@ -177,6 +177,23 @@ State and lock files: `$XDG_RUNTIME_DIR/dictation-ptt/` (runtime). Audio cache: 
 
 The listener is localhost-only. No cloud STT. Timeout: `DICTATION_STT_TIMEOUT` (default 60 seconds).
 
+## Lexicon and cleanup
+
+File: `~/.config/dictation-ptt/lexicon.json` (override with `DICTATION_LEXICON`). A missing file or `{}` leaves the transcript unchanged and sends no extra whisper hint. Invalid JSON shows one critical notice and is ignored; the paste still happens.
+
+```json
+{
+  "words": ["NixOS", "Graphify"],
+  "replacements": [{"from": "graphifa", "to": "Graphify"}]
+}
+```
+
+`words` are sent as the whisper.cpp initial `prompt`, joined in file order with `", "`. `replacements` run on the transcript before cleanup: whole word, case-insensitive match on `from`, `to` written exactly. A longer `from` is applied before a shorter one so a phrase is not split into words.
+
+Cleanup is `POST` `DICTATION_LLM_URL` (default `http://127.0.0.1:9292/v1/chat/completions`) with model `DICTATION_LLM_MODEL` (default `glm-4.7-flash:q4`). The JSON body contains the replaced transcript and the lexicon spellings. It asks the model to fix punctuation, capitalization, fillers, and obvious recognition errors without paraphrasing, reordering, or adding. Timeout is 20 seconds. The bearer is `LLAMA_SWAP_API_KEY` when set, otherwise the agenix EnvironmentFile `/run/agenix/llama-swap-api-key`. That value is never logged.
+
+Failure paste: if cleanup times out, returns a non-200 (including 401), or returns an empty message, dictation pastes the lexicon-corrected transcript and raises one critical notice.
+
 ## Latency expectations
 
 While the key is held, only the WAV grows. Release waits on one decode of that file by the GPU server that is already running. Paste uses `Ctrl+Shift+V`, then the clipboard text from before the paste is written back.
@@ -184,7 +201,7 @@ While the key is held, only the WAV grows. Release waits on one decode of that f
 | Phase | What happens |
 |-------|----------------|
 | While held | PipeWire WAV only |
-| On release | whisper.cpp `/inference`, paste, clipboard restore |
+| On release | whisper.cpp `/inference` (lexicon `words` as prompt), exact replacements, llama-swap cleanup (20s cap), paste, clipboard restore |
 
 ## Notifications
 
@@ -194,7 +211,7 @@ Critical notifications only (title **Dictation**, replace-id to avoid stacking):
 
 | Event | Body | Urgency |
 |-------|------|---------|
-| Error | mic / lock / empty capture / missing paste tools / STT failure | critical |
+| Error | mic / lock / empty capture / missing paste tools / STT failure / invalid lexicon / cleanup failure | critical |
 
 Empty transcripts do not notify and do not paste.
 
@@ -232,6 +249,12 @@ bash scripts/ai/dictation-ptt/test_streaming_stt.sh
 bash scripts/ai/dictation-ptt/test_paste_once.sh
 ```
 
+Lexicon and cleanup (from `scripts/ai/dictation-ptt`, needs `pytest` and `httpx`):
+
+```bash
+python3 -m pytest -q test_dictation_lexicon.py
+```
+
 ## Failures
 
-Critical desktop notifications titled **Dictation** appear for mic/PipeWire issues, lock conflicts, empty capture, missing paste tools (`wl-copy`, `wtype`), and STT/model errors. Success paths stay silent.
+Critical desktop notifications titled **Dictation** appear for mic/PipeWire issues, lock conflicts, empty capture, missing paste tools (`wl-copy`, `wtype`), STT/model errors, invalid lexicon JSON, and cleanup failure. On cleanup failure the lexicon-corrected transcript is still pasted. Success paths stay silent.
