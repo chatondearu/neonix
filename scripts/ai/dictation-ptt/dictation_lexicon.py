@@ -78,8 +78,9 @@ def apply_replacements(
 ) -> str:
     """Whole-word, case-insensitive. Longer phrases are tried first.
 
-    `keep_existing_to` skips a match that overlaps a `to` already in `text`.
-    One pass still does not rescan the `to` it just wrote.
+    `keep_existing_to` skips a match only when it sits inside a `to` already
+    in `text` (case-insensitive). A match that merely overlaps that span is
+    still replaced. One pass still does not rescan the `to` it just wrote.
     """
     ordered = sorted(
         ((src, dst) for src, dst in lexicon.replacements if src),
@@ -104,7 +105,7 @@ def apply_replacements(
 
     def repl(match: re.Match[str]) -> str:
         # Keep the matched token if folding does not line up; never raise mid-paste.
-        if spans and _overlaps(match.start(), match.end(), spans):
+        if spans and _contained(match.start(), match.end(), spans):
             return match.group(0)
         return lookup.get(match.group(0).casefold(), match.group(0))
 
@@ -122,7 +123,7 @@ def finish_transcript(transcript: str, lexicon: Lexicon, *, cleanup: CleanupFn) 
         cleaned = None
     if cleaned is None or not cleaned.strip():
         return Paste(replaced, (CLEANUP_NOTICE,))
-    # Second pass: do not rewrite a `to` already in the cleanup text.
+    # Second pass: do not rewrite a `from` contained in a `to` already present.
     # A `from` the model put back outside those spans is still replaced.
     restored = apply_replacements(
         cleaned.strip(),
@@ -198,22 +199,24 @@ def cleanup_transcript(
 
 
 def _existing_to_spans(text: str, lexicon: Lexicon) -> tuple[tuple[int, int], ...]:
+    """Case-insensitive spans of each `to`. Overlapping hits stay separate."""
     spans: list[tuple[int, int]] = []
     for _src, dst in lexicon.replacements:
         if not dst:
             continue
+        pattern = re.compile(re.escape(dst), re.IGNORECASE)
         start = 0
         while True:
-            found = text.find(dst, start)
-            if found < 0:
+            found = pattern.search(text, start)
+            if found is None:
                 break
-            spans.append((found, found + len(dst)))
-            start = found + 1
+            spans.append(found.span())
+            start = found.start() + 1
     return tuple(spans)
 
 
-def _overlaps(start: int, end: int, spans: tuple[tuple[int, int], ...]) -> bool:
-    return any(start < stop and end > begin for begin, stop in spans)
+def _contained(start: int, end: int, spans: tuple[tuple[int, int], ...]) -> bool:
+    return any(start >= begin and end <= stop for begin, stop in spans)
 
 
 def _parse_lexicon(data: object) -> Lexicon | None:
