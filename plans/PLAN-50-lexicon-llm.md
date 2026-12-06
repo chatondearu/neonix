@@ -1,6 +1,6 @@
 # PLAN-50 — Lexicon, then local LLM cleanup
 
-- **Status**: draft
+- **Status**: implemented
 - **PRD**: [[../prd/PRD-48-dictation-full-clip|PRD-48]]
 - **GitHub**: [#50](https://github.com/chatondearu/neonix/issues/50)
 - **Date**: 2026-12-03
@@ -61,15 +61,15 @@ The LLM must not be able to undo a replacement: the prompt lists them, and repla
 
 ## Tasks
 
-- [ ] A missing lexicon leaves the transcript unchanged and sends no extra hint
-- [ ] Invalid lexicon JSON notifies once and does not block the paste
-- [ ] `words` are included in the whisper.cpp request prompt
-- [ ] Each `from` token becomes `to` before any LLM call, whole word, case-insensitive
-- [ ] The cleanup request body contains the transcript and the lexicon spellings, and does not contain audio
-- [ ] A stub that returns cleaned text is what gets pasted
-- [ ] A stub that returns 401, times out, or returns an empty message still pastes the replaced transcript and notifies once
-- [ ] Logs and notices do not contain the bearer
-- [ ] Operator docs describe the lexicon file and the cleanup failure behavior
+- [x] A missing lexicon leaves the transcript unchanged and sends no extra hint
+- [x] Invalid lexicon JSON notifies once and does not block the paste
+- [x] `words` are included in the whisper.cpp request prompt
+- [x] Each `from` token becomes `to` before any LLM call, whole word, case-insensitive
+- [x] The cleanup request body contains the transcript and the lexicon spellings, and does not contain audio
+- [x] A stub that returns cleaned text is what gets pasted
+- [x] A stub that returns 401, times out, or returns an empty message still pastes the replaced transcript and notifies once
+- [x] Logs and notices do not contain the bearer
+- [x] Operator docs describe the lexicon file and the cleanup failure behavior
 
 ## Risks & mitigations
 
@@ -86,12 +86,12 @@ Seams:
 - Pure text: lexicon load + replacement, including empty, invalid, and multi-word `from`
 - HTTP: cleanup client against a local stub (success, 401, timeout, empty), request has no audio field, Authorization header is sent and not echoed by the test logger
 
-- [ ] Replacement tests pass without a GPU or a network
-- [ ] Client tests pass against a stub bound to localhost
-- [ ] Dictation tests from #49 still pass
+- [x] Replacement tests pass without a GPU or a network
+- [x] Client tests pass against a stub bound to localhost
+- [x] Dictation tests from #49 still pass
 
 ## Verification
 
-- [ ] New tests pass
-- [ ] Docs mention the lexicon schema and the failure paste
-- [ ] No secret appears in the diff
+- [x] New tests pass
+- [x] Docs mention the lexicon schema and the failure paste
+- [x] No secret appears in the diff
