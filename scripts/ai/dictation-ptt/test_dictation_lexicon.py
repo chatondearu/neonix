@@ -204,6 +204,30 @@ def test_finish_second_pass_keeps_existing_to() -> None:
     assert paste.text == "Graphify."
     assert paste.notices == ()
 
+    # A `from` that sits inside its own longer `to` must not expand again.
+    nested = lex.Lexicon(replacements=(("aa", "xx aa"),))
+    paste = lex.finish_transcript("aa", nested, cleanup=punct)
+    assert paste.text == "xx aa."
+    assert paste.notices == ()
+
+
+def test_finish_second_pass_rewrites_case_only_to() -> None:
+    item = lex.Lexicon(replacements=(("nixos", "NixOS"),))
+
+    def title_case(_text: str, _lexicon: lex.Lexicon) -> str:
+        return "Nixos."
+
+    paste = lex.finish_transcript("nixos", item, cleanup=title_case)
+    assert paste.text == "NixOS."
+    assert paste.notices == ()
+
+    def lower(_text: str, _lexicon: lex.Lexicon) -> str:
+        return "nixos."
+
+    paste = lex.finish_transcript("nixos", item, cleanup=lower)
+    assert paste.text == "NixOS."
+    assert paste.notices == ()
+
 
 def test_finish_pastes_cleaned_text_and_keeps_replacement() -> None:
     def cleanup(text: str, _lexicon: lex.Lexicon) -> str:
