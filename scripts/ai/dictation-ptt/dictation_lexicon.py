@@ -78,9 +78,13 @@ def apply_replacements(
 ) -> str:
     """Whole-word, case-insensitive. Longer phrases are tried first.
 
-    `keep_existing_to` skips a match only when it sits inside a `to` already
-    in `text` (case-insensitive). A match that merely overlaps that span is
-    still replaced. One pass still does not rescan the `to` it just wrote.
+    `keep_existing_to` skips a match inside a `to` already in `text`
+    (case-insensitive) when that `to` is not this match's destination, or
+    when the matched text is already that exact `to`. A case-only difference
+    that occupies the whole span is written again. A proper substring of the
+    same `to` stays, so a `from` inside its own `to` is not expanded twice.
+    A match that merely overlaps a span is still replaced. One pass still
+    does not rescan the `to` it just wrote.
     """
     ordered = sorted(
         ((src, dst) for src, dst in lexicon.replacements if src),
@@ -105,9 +109,12 @@ def apply_replacements(
 
     def repl(match: re.Match[str]) -> str:
         # Keep the matched token if folding does not line up; never raise mid-paste.
-        if spans and _contained(match.start(), match.end(), spans):
+        dest = lookup.get(match.group(0).casefold())
+        if dest is None:
             return match.group(0)
-        return lookup.get(match.group(0).casefold(), match.group(0))
+        if spans and _contained(match.start(), match.end(), match.group(0), dest, spans):
+            return match.group(0)
+        return dest
 
     return pattern.sub(repl, text)
 
@@ -198,9 +205,9 @@ def cleanup_transcript(
     return content.strip()
 
 
-def _existing_to_spans(text: str, lexicon: Lexicon) -> tuple[tuple[int, int], ...]:
-    """Case-insensitive spans of each `to`. Overlapping hits stay separate."""
-    spans: list[tuple[int, int]] = []
+def _existing_to_spans(text: str, lexicon: Lexicon) -> tuple[tuple[int, int, str], ...]:
+    """Case-insensitive spans of each `to`, with that exact `to`. Overlapping hits stay separate."""
+    spans: list[tuple[int, int, str]] = []
     for _src, dst in lexicon.replacements:
         if not dst:
             continue
@@ -210,13 +217,36 @@ def _existing_to_spans(text: str, lexicon: Lexicon) -> tuple[tuple[int, int], ..
             found = pattern.search(text, start)
             if found is None:
                 break
-            spans.append(found.span())
+            spans.append((found.start(), found.end(), dst))
             start = found.start() + 1
     return tuple(spans)
 
 
-def _contained(start: int, end: int, spans: tuple[tuple[int, int], ...]) -> bool:
-    return any(start >= begin and end <= stop for begin, stop in spans)
+def _contained(
+    start: int,
+    end: int,
+    matched: str,
+    dest: str,
+    spans: tuple[tuple[int, int, str], ...],
+) -> bool:
+    """True when this match must be left unchanged.
+
+    Skip when a covering `to` is not `dest`, or the text is already that
+    exact `to`. The same `to` with a different case is rewritten only when
+    the match occupies that whole span.
+    """
+    covering = [
+        (begin, stop, to)
+        for begin, stop, to in spans
+        if start >= begin and end <= stop
+    ]
+    if not covering:
+        return False
+    if any(to != dest for _begin, _stop, to in covering):
+        return True
+    if matched == dest:
+        return True
+    return not any(start == begin and end == stop for begin, stop, _to in covering)
 
 
 def _parse_lexicon(data: object) -> Lexicon | None:
