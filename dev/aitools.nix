@@ -55,6 +55,7 @@
         ".cursor/skills"
         ".claude/skills"
         ".config/opencode/skills"
+        ".gemini/config/skills"
       ];
     })
     {
