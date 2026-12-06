@@ -186,6 +186,24 @@ def test_finish_second_pass_keeps_existing_to() -> None:
     paste = lex.finish_transcript("use neo nix today", hyphen, cleanup=punct)
     assert paste.text == "use neo-nix today."
 
+    # Cleanup capitalizes the first letter only. The `to` must still be kept.
+    def capitalize_first(text: str, _lexicon: lex.Lexicon) -> str:
+        return text[:1].upper() + text[1:] + "."
+
+    paste = lex.finish_transcript("aa bb", item, cleanup=capitalize_first)
+    assert paste.text == "Xx aa."
+    assert paste.notices == ()
+
+    # A shorter `to` inside a longer `from` must not block that `from`.
+    phrase = lex.Lexicon(replacements=(("graph if a", "Graphify"), ("gif", "if")))
+
+    def restore_long_from(_text: str, _lexicon: lex.Lexicon) -> str:
+        return "graph if a."
+
+    paste = lex.finish_transcript("graph if a", phrase, cleanup=restore_long_from)
+    assert paste.text == "Graphify."
+    assert paste.notices == ()
+
 
 def test_finish_pastes_cleaned_text_and_keeps_replacement() -> None:
     def cleanup(text: str, _lexicon: lex.Lexicon) -> str:
