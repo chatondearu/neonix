@@ -11,6 +11,7 @@ dpkg -c ./application-name.deb
 | Package             | Source                                                     | `update.sh`                                         |
 | ------------------- | ---------------------------------------------------------- | --------------------------------------------------- |
 | `cursor`            | Cursor API (AppImage)                                      | `nix-prefetch-url` (~seconds)                       |
+| `cursor-cli`        | x.ai unified feed `agent-host` (Grok Build 2.x)            | `nix-prefetch-url` (~minutes, ~300 MiB)             |
 | `opencode`          | GitHub release `opencode-linux-x64.tar.gz`                 | `nix-prefetch-url` (~seconds)                       |
 | `agy`               | GitHub release `agy_cli_linux_x64.tar.gz`                  | `nix-prefetch-url` (~seconds)                       |
 | `gitnexus`          | npm tarball + GitHub `package-lock.json`                   | `nix-prefetch-url` + `prefetch-npm-deps` (~seconds) |
@@ -61,6 +62,7 @@ Individual packages:
 
 ```bash
 bash pkgs/cursor/update.sh
+bash pkgs/cursor-cli/update.sh
 bash pkgs/opencode/update.sh
 bash pkgs/agy/update.sh
 bash pkgs/gitnexus/update.sh

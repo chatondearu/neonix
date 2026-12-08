@@ -102,6 +102,7 @@ log "Repository: $repo_root"
 
 if (( update_packages )); then
   run_pkg_update "$repo_root/pkgs/cursor"
+  run_pkg_update "$repo_root/pkgs/cursor-cli"
   run_pkg_update "$repo_root/pkgs/opencode"
   run_pkg_update "$repo_root/pkgs/agy"
   run_pkg_update "$repo_root/pkgs/gitnexus"

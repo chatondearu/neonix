@@ -22,7 +22,9 @@
           hash = "sha256-F3RfVkFZyOIo/EEtplogSLhGxLa0Igt3y/IkFuAvLXw=";
         };
       });
-      cursor-cli = unstable-pkgs.cursor-cli.overrideAttrs (old: {
+      # Vendor unified CLI (pkgs/cursor-cli, grok 2.x). Keep patchelf 0.15.2
+      # until this ELF is proven not to SIGSEGV on 0.19 (nixpkgs #579143).
+      cursor-cli = (unstable-pkgs.callPackage ./pkgs/cursor-cli {}).overrideAttrs (old: {
         nativeBuildInputs = [patchelf_0_15_2] ++ (old.nativeBuildInputs or []);
       });
       unstable = unstable-pkgs // {inherit cursor-cli;};
