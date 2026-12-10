@@ -40,7 +40,7 @@ in {
 
         safe.directory = "/etc/nixos";
         init.defaultBranch = "main";
-        push.autoSetupRemote = true;
+        # Do not set push.autoSetupRemote: the ai-dev-kit worker push guard (ADR-019) refuses every push while it is on.
       }
       (lib.optionalAttrs (
           (identity ? githubSshSigningKey) && (identity.githubSshSigningKey != "")
@@ -55,6 +55,7 @@ in {
   imports = [
     ./podman.nix
     ./ai.nix
+    ./ai-gaming.nix
     ./aitools.nix
     ./helix.nix
     ./direnv.nix

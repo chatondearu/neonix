@@ -12,7 +12,7 @@ from pathlib import Path
 import httpx
 
 DEFAULT_LLM_URL = "http://127.0.0.1:9292/v1/chat/completions"
-DEFAULT_LLM_MODEL = "glm-4.7-flash:q4"
+DEFAULT_LLM_MODEL = "nemotron-3.5-bolt:e4b-q4"
 LLM_TIMEOUT_SECONDS = 20.0
 AGENIX_KEY_FILE = Path("/run/agenix/llama-swap-api-key")
 INVALID_LEXICON_NOTICE = "Lexique JSON invalide, ignoré."

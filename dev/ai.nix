@@ -36,7 +36,7 @@ in {
     enable = true;
     user = "chaton";
     agent = "neo-nix";
-    model = "glm-4.7-flash:q4";
+    model = "nemotron-3.5-bolt:e4b-q4";
     modelUrl = "http://127.0.0.1:9292/v1";
     # agenix file is LLAMA_SWAP_API_KEY=; remap below. No second secret.
     environmentFile = config.age.secrets.llama-swap-api-key.path;

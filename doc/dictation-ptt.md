@@ -17,7 +17,7 @@ Local push-to-talk dictation on neo-nix.
 | `DICTATION_STT_TIMEOUT` | `60` | whisper.cpp HTTP timeout in seconds |
 | `DICTATION_LEXICON` | `~/.config/dictation-ptt/lexicon.json` | Lexicon JSON. Missing file or `{}`: no hints, no replacements |
 | `DICTATION_LLM_URL` | `http://127.0.0.1:9292/v1/chat/completions` | llama-swap chat completion (text only) |
-| `DICTATION_LLM_MODEL` | `glm-4.7-flash:q4` | Model name sent to llama-swap |
+| `DICTATION_LLM_MODEL` | `nemotron-3.5-bolt:e4b-q4` | Model name sent to llama-swap |
 
 Lexicon schema:
 
