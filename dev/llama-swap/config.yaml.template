@@ -105,6 +105,7 @@ models:  # Ordered from newest to oldest
           --cache-type-v q8_0
           --jinja
 
+      # --no-jinja: its Jinja chat template fails to parse (jinja is on by default in b9190).
       "apriel-thinker:15b":
         cmd: |
           @llamaServerPath@
@@ -118,6 +119,7 @@ models:  # Ordered from newest to oldest
           --flash-attn on
           --cache-type-k q8_0
           --cache-type-v q8_0
+          --no-jinja
 
       "embeddinggemma:300m":
         cmd: |
