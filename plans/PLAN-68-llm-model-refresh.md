@@ -44,11 +44,21 @@ Benched 2026-12-10 on neo-nix with the store `llama-server` b9190 on port 8812, 
 
 | Entry | Source (UD-Q4_K_XL) | GGUF | VRAM total | TTFT short / long | Prefill t/s short / long | Decode t/s short / long |
 | ----- | ------------------- | ---- | ---------- | ----------------- | ------------------------ | ----------------------- |
-| `gemma-4:26b-a4b-q4` (general + vision) | [unsloth/gemma-4-26B-A4B-it-GGUF](https://huggingface.co/unsloth/gemma-4-26B-A4B-it-GGUF) + mmproj | 17.0 GB | 23.0 GiB | 0.05 s / 4.9 s | 940 / 3333 | 110.7 / 95.2 |
-| `qwen3.8:27b-q4` (coding / agentic) | [unsloth/Qwen3.8-27B-GGUF](https://huggingface.co/unsloth/Qwen3.8-27B-GGUF), `--no-mmproj --parallel 1` | 17.7 GB | 22.1 GiB | 0.16 s / 12.9 s | 524 / 1259 | 38.0 / 35.8 |
+| `gemma-4:26b-a4b-q4` (general + vision) | [unsloth/gemma-4-26B-A4B-it-GGUF](https://huggingface.co/unsloth/gemma-4-26B-A4B-it-GGUF) + mmproj, `--fit-target 2048` | 17.0 GB | 23.0 GiB | 0.05 s / 4.9 s | 940 / 3333 | 110.7 / 95.2 |
+| `qwen3.8:27b-q4` (coding / agentic) | [unsloth/Qwen3.8-27B-GGUF](https://huggingface.co/unsloth/Qwen3.8-27B-GGUF), `--no-mmproj --parallel 1 --ctx-size 16384` | 17.7 GB | 22.1 GiB | 0.16 s / 12.9 s | 524 / 1259 | 38.0 / 35.8 |
 | `qwen3.6:35b-a3b-q4` (fast MoE + vision) | [unsloth/Qwen3.6-35B-A3B-GGUF](https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF) + mmproj, `--fit-target 2048` | 22.4 GB | 22.4 GiB (experts spill to RAM) | 0.32 s / 17.3 s | 134 / 938 | 57.8 / 55.2 |
 | `nemotron-3.5-bolt:e4b-q4` (small fast) | [unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF](https://huggingface.co/unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF), `--no-mmproj --reasoning off` | 5.1 GB | 8.5 GiB | 0.14 s / 2.9 s | 300 / 5563 | 119.4 / 99.5 |
 | `embeddinggemma:300m` | unchanged (`embeddinggemma-2` needs a newer llama.cpp) | — | — | — | — | — |
+
+Table above: model alone (Qwen3.8 at 32k ctx, Gemma at the default fit margin). With `embeddinggemma:300m` resident (its persistent group loads it beside every chat model), started first on another port with template flags, then the model, the same bench, then one `/v1/embeddings` call (HTTP 200 in every row):
+
+| Entry (final flags) | VRAM total | TTFT short / long | Prefill t/s short / long | Decode t/s short / long |
+| ------------------- | ---------- | ----------------- | ------------------------ | ----------------------- |
+| `gemma-4:26b-a4b-q4` (`--fit-target 2048`) | 22.9 GiB | 0.08 s / 6.2 s | 584 / 2606 | 77.1 / 71.1 |
+| `qwen3.8:27b-q4` (16k ctx) | 22.2 GiB | 0.23 s / 12.8 s | 369 / 1265 | 38.6 / 36.3 |
+| `qwen3.6:35b-a3b-q4` (`--fit-target 2048`) | 22.5 GiB | 1.04 s / 19.3 s | 41 / 836 | 42.3 / 50.4 |
+
+Failed co-loaded, then fixed: Gemma at the default margin died at load (mmproj `cudaMalloc` of 1.1 GiB after fit); Qwen3.8 at 32k ctx spilled to CPU (14.3 / 13.2 t/s, 84 s long TTFT). At 16k the ~16.2k-token long prompt fills the context, so it produced 168 tokens instead of 300.
 
 Reference, old `glm-4.7-flash:q4` with the same bench: 22.0 GiB, TTFT 0.49 s / 5.0 s (10.4k), decode 103.5 / 100.9.
 

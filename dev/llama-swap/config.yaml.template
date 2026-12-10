@@ -13,12 +13,14 @@ apiKeys:
 # -hf also fetches the repo mmproj (vision) unless --no-mmproj.
 models:
 
-      # General + vision. MoE A4B, fits fully on GPU.
+      # General + vision (MoE A4B). Fit does not count the mmproj: with embeddinggemma
+      # resident the default 1 GiB margin OOMs at load, 2 GiB does not.
       "gemma-4:26b-a4b-q4":
         cmd: |
           @llamaServerPath@
           -hf unsloth/gemma-4-26B-A4B-it-GGUF:UD-Q4_K_XL
           --alias "unsloth/gemma-4-26B-A4B-it"
+          --fit-target 2048
           --port ${PORT}
           --ctx-size 32768
           --batch-size 2048
@@ -30,7 +32,8 @@ models:
           --jinja
 
       # Coding / agentic, thinking on by default. Dense: text only and one slot
-      # keep it fully on GPU (38 t/s); with mmproj + 4 slots auto-fit spills to CPU (14 t/s).
+      # and 16k ctx keep it fully on GPU beside embeddinggemma (38 t/s); with mmproj,
+      # 4 slots or 32k ctx auto-fit spills to CPU (14 t/s).
       "qwen3.8:27b-q4":
         cmd: |
           @llamaServerPath@
@@ -39,7 +42,7 @@ models:
           --port ${PORT}
           --no-mmproj
           --parallel 1
-          --ctx-size 32768
+          --ctx-size 16384
           --batch-size 2048
           --ubatch-size 512
           --temp 1.0
