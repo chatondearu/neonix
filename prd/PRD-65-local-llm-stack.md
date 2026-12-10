@@ -1,6 +1,6 @@
 # PRD-65 — Local LLM stack: review, model refresh, gaming mode
 
-- **Status**: approved
+- **Status**: shipped
 - **Date**: 2026-12-10
 - **Tags**: #product #ai
 - **GitHub**: epic [#65](https://github.com/chatondearu/neonix/issues/65), children #66 #67 #68 #69
