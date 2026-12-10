@@ -21,8 +21,6 @@ in {
       #(pkgs.unstable.callPackage ../pkgs/gitnexus/default.nix { })
     ]
     ++ (with unstable; [
-      cursor-cli
-
       godot
       godot-mcp
       pixelorama

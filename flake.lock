@@ -54,16 +54,39 @@
         ]
       },
       "locked": {
-        "lastModified": 1795629060,
-        "narHash": "sha256-VJnvAiHamXp7BCtU0g0ueD+Sd9NzRzqWh9U5NlUTFnY=",
+        "lastModified": 1796838135,
+        "narHash": "sha256-5bkpkoEtAhkfWppE2aZw37QLkx4TPrWcCET8jZdKttA=",
         "owner": "chatondearu",
         "repo": "ai-dev-kit",
-        "rev": "04eecc675b4909d1be802fce708e71b59cd89d17",
+        "rev": "bd53106cb3a09a0610d9cb52cbfbb4c58e2c91c3",
         "type": "github"
       },
       "original": {
         "owner": "chatondearu",
         "repo": "ai-dev-kit",
+        "type": "github"
+      }
+    },
+    "ai-dev-kit_2": {
+      "inputs": {
+        "nix-maid": "nix-maid_2",
+        "nixpkgs": [
+          "neomind",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796228887,
+        "narHash": "sha256-b6EnAOm5GoqCooPv8JjzjW31ZVG7W+a8khVeXSLwqWk=",
+        "owner": "chatondearu",
+        "repo": "ai-dev-kit",
+        "rev": "deb65c5da8324e75c80d52609d32b28f2bc0a017",
+        "type": "github"
+      },
+      "original": {
+        "owner": "chatondearu",
+        "repo": "ai-dev-kit",
+        "rev": "deb65c5da8324e75c80d52609d32b28f2bc0a017",
         "type": "github"
       }
     },
@@ -477,14 +500,15 @@
     },
     "neomind": {
       "inputs": {
+        "ai-dev-kit": "ai-dev-kit_2",
         "nixpkgs": "nixpkgs_5"
       },
       "locked": {
-        "lastModified": 1795910331,
-        "narHash": "sha256-RdKTccXmB+Ry7LfFydMhAMRg3TS6AIY0yKIU/5s+CLo=",
+        "lastModified": 1796551959,
+        "narHash": "sha256-iZsvutLREATUwQ4jWaanf7bHqr8FnBplQJqfPKPzEIo=",
         "ref": "refs/heads/main",
-        "rev": "d433cfc12a2d68a0e6be4928d6be1ccb55c40bc5",
-        "revCount": 452,
+        "rev": "25aa5e2bde863b1378d5f9b095278e56ea5afc25",
+        "revCount": 663,
         "type": "git",
         "url": "ssh://git@github.com/chatondearu/neomind.git"
       },
@@ -530,6 +554,21 @@
       }
     },
     "nix-maid_2": {
+      "locked": {
+        "lastModified": 1775372244,
+        "narHash": "sha256-pLCCqY/0JC7QdWqyEyDEvGl63f9aS8zrFLVJW7gUMKI=",
+        "owner": "viperML",
+        "repo": "nix-maid",
+        "rev": "993d95a0a5b2f4b06faa022b32112b699ca3bbfd",
+        "type": "github"
+      },
+      "original": {
+        "owner": "viperML",
+        "repo": "nix-maid",
+        "type": "github"
+      }
+    },
+    "nix-maid_3": {
       "locked": {
         "lastModified": 1795368880,
         "narHash": "sha256-KwipEAmXRwCpFccoUXkE7bw4Rg3Fqlm0GpSVNLlvCTU=",
@@ -805,7 +844,7 @@
         "dms-plugin-registry": "dms-plugin-registry",
         "neomind": "neomind",
         "nirinit": "nirinit",
-        "nix-maid": "nix-maid_2",
+        "nix-maid": "nix-maid_3",
         "nixpkgs": "nixpkgs_6",
         "nixpkgs-unstable": "nixpkgs-unstable",
         "nixpkgs-xr": "nixpkgs-xr",
