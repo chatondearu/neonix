@@ -34,6 +34,7 @@ Index: [[decisions/index|All ADRs]]
 - [[decisions/ADR-005-aitools-from-flake|ADR-005]] — ai-dev-kit from flake input (`nix/maid.nix`), not a local clone (accepted)
 - [[decisions/ADR-006-ptt-streaming-whisper-stream|ADR-006]] — PTT streaming STT via whisper-stream (accepted; happy path superseded by ADR-007)
 - [[decisions/ADR-007-full-clip-dictation|ADR-007]] — full-clip dictation, lexicon, local text cleanup (accepted)
+- [[decisions/ADR-009-reject-strata|ADR-009]] — keep llama-swap + llama.cpp, reject Strata (bench 2026-12-10)
 
 ## PRDs & plans
 
@@ -43,6 +44,7 @@ Index: [[decisions/index|All ADRs]]
 | [[../prd/PRD-29-dictation-ptt-quiet-streaming\|PRD-29]] | approved (streaming goal superseded by PRD-48) |
 | [[../prd/PRD-48-dictation-full-clip\|PRD-48]] | approved |
 | [[../prd/PRD-52-mbp-a1707\|PRD-52]] | approved |
+| [[../prd/PRD-65-local-llm-stack\|PRD-65]] | approved |
 
 - PRD template: `prd/template.md`
 - Plan template: `plans/template.md`
