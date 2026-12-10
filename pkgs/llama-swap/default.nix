@@ -15,15 +15,15 @@ in
       hash = sourcesJson.hash;
     };
 
-  dontUnpack = true;
-  dontBuild = true;
+    dontUnpack = true;
+    dontBuild = true;
 
-  installPhase = ''
-    runHook preInstall
-    mkdir -p $out/bin
-    tar -xzf $src -C $out/bin
-    chmod +x $out/bin/llama-swap
-      runHook postInstall
+    installPhase = ''
+      runHook preInstall
+      mkdir -p $out/bin
+      tar -xzf $src -C $out/bin
+      chmod +x $out/bin/llama-swap
+        runHook postInstall
     '';
 
     updateScript = ./update.sh;
