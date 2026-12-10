@@ -22,6 +22,8 @@ in {
   environment.systemPackages = with pkgs; [
     (callPackage ../pkgs/opencode/default.nix {})
     (callPackage ../pkgs/agy/default.nix {})
+    (callPackage ../pkgs/claude-code/default.nix {})
+    (callPackage ../pkgs/grok-cli/default.nix {})
     (callPackage ../pkgs/OpenAgentsControl/default.nix {})
     (callPackage ../pkgs/dictation-ptt/default.nix {})
   ];

@@ -15,7 +15,7 @@ neo-nix consumed `cda.aitools` from `inputs.ai-dev-kit` but pointed `repoPath` a
 - Set `cda.aitools.installMethod` and `graphify.installMethod` to `"nix"` (in-tree packages from the flake, no brew/uv fallback).
 - Host-only extras overlay nix-maid from this repo. `cda-browser` lives in the kit (`skills/tools/cda-browser`); do not vendor kit skills here.
 
-Update path: `nix flake update ai-dev-kit && sudo nixos-rebuild switch --flake .#neo-nix`.
+Update path: `nix flake update ai-dev-kit && sudo nixos-rebuild switch --flake .#neo-nix`. The light app-pin path (`neo-update-light`) also runs `nix flake update ai-dev-kit` without a full `nix flake update`.
 
 ## Alternatives considered
 

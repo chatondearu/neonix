@@ -13,6 +13,8 @@ dpkg -c ./application-name.deb
 | `cursor`            | Cursor API (AppImage)                                      | `nix-prefetch-url` (~seconds)                       |
 | `opencode`          | GitHub release `opencode-linux-x64.tar.gz`                 | `nix-prefetch-url` (~seconds)                       |
 | `agy`               | GitHub release `agy_cli_linux_x64.tar.gz`                  | `nix-prefetch-url` (~seconds)                       |
+| `claude-code`       | Anthropic `linux-x64/claude.zst`                           | `nix-prefetch-url` (~seconds)                       |
+| `grok-cli`          | x.ai unified `agent-host-*-linux-x86_64.zst`               | `nix-prefetch-url` (large)                          |
 | `gitnexus`          | npm tarball + GitHub `package-lock.json`                   | `nix-prefetch-url` + `prefetch-npm-deps` (~seconds) |
 | `OpenAgentsControl` | GitHub release `install.sh`                                | `nix-prefetch-url` (~seconds)                       |
 | `llama-swap`        | GitHub release tarball                                     | `nix-prefetch-url` (~seconds)                       |
@@ -27,7 +29,7 @@ dpkg -c ./application-name.deb
 | ------------------------------------------ | --------------- | ------------------------------------------------------------------------- |
 | `llama-cpp` (`nixpkgs-cuda`)               | High compile    | Only GPU path for `llama-server`; build with `nix build .#llama-cpp-cuda` |
 | `llama-cpp` (`prebuilt-cpu`)               | Fast            | Official ubuntu binaries, **no CUDA**                                     |
-| `llama-swap`, `ollama`, `opencode`, `agy`  | Fast            | Prebuilt releases                                                         |
+| `llama-swap`, `ollama`, `opencode`, `agy`, `claude-code`, `grok-cli` | Fast | Prebuilt releases |
 | `faster-whisper` + `large-v3-turbo` + CUDA | Service closure | Not enabled (ADR-007). Model download only if the unit is turned back on |
 | `piper` + CUDA                             | Medium          | Voice model download at runtime                                           |
 | `openwakeword`                             | Low             |                                                                           |
@@ -40,7 +42,7 @@ Nix only rebuilds derivations whose inputs changed. To skip the slow llama stack
 1. **Disable llama in the system closure** (fastest for daily switches): set `neo.ai.llama.enable = false` in your configuration.
 2. **Update apps without touching nixpkgs / llama-cpp:**
   ```bash
-   neo-update-light   # cursor, opencode, agy, … only
+   neo-update-light   # app pins + ai-dev-kit only (no nixpkgs / llama-cpp)
   ```
 3. **Build llama-cpp once, then pin** (survives `nix flake update` until you change the pin):
   ```bash
@@ -63,6 +65,8 @@ Individual packages:
 bash pkgs/cursor/update.sh
 bash pkgs/opencode/update.sh
 bash pkgs/agy/update.sh
+bash pkgs/claude-code/update.sh
+bash pkgs/grok-cli/update.sh
 bash pkgs/gitnexus/update.sh
 bash pkgs/OpenAgentsControl/update.sh
 nix flake update

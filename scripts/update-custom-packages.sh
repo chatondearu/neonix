@@ -8,6 +8,7 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 flake_ref="${FLAKE_REF:-.#neo-nix}"
 update_packages=1
 run_flake_update=1
+update_kit=0
 skip_llama=0
 dry_run=0
 do_build=0
@@ -22,7 +23,7 @@ refreshes flake.lock. Does not run nixos-rebuild; use neo-safe-update after.
 Options:
   --no-flake       Skip "nix flake update"
   --flake-only     Only run "nix flake update" (skip custom packages)
-  --light          Skip llama-cpp update and flake update (fast path for app pins)
+  --light          Skip llama-cpp and full flake update; still bump ai-dev-kit
   --build          Run "nixos-rebuild build" after updates
   --dry-run        Print steps without changing files
   -h, --help       Show this help
@@ -76,6 +77,7 @@ while [[ $# -gt 0 ]]; do
     --light)
       skip_llama=1
       run_flake_update=0
+      update_kit=1
       ;;
     --build)
       do_build=1
@@ -104,6 +106,8 @@ if (( update_packages )); then
   run_pkg_update "$repo_root/pkgs/cursor"
   run_pkg_update "$repo_root/pkgs/opencode"
   run_pkg_update "$repo_root/pkgs/agy"
+  run_pkg_update "$repo_root/pkgs/claude-code"
+  run_pkg_update "$repo_root/pkgs/grok-cli"
   run_pkg_update "$repo_root/pkgs/gitnexus"
   run_pkg_update "$repo_root/pkgs/OpenAgentsControl"
   run_pkg_update "$repo_root/pkgs/llama-swap"
@@ -121,6 +125,14 @@ if (( run_flake_update )); then
     printf '    (dry-run) nix flake update\n'
   else
     nix flake update
+  fi
+elif (( update_kit )); then
+  # ADR-005: kit follows git main. Isolated bump avoids nixpkgs/CUDA.
+  log 'Updating flake input ai-dev-kit'
+  if (( dry_run )); then
+    printf '    (dry-run) nix flake update ai-dev-kit\n'
+  else
+    nix flake update ai-dev-kit
   fi
 fi
 

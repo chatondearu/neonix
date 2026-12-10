@@ -13,6 +13,7 @@ Status values: `proposed` | `accepted` | `deprecated` | `superseded`.
 | [[ADR-005-aitools-from-flake\|ADR-005]] | Install ai-dev-kit from the flake input | accepted | #architecture #ai #deployment |
 | [[ADR-006-ptt-streaming-whisper-stream\|ADR-006]] | PTT streaming STT via whisper-stream | accepted, happy path superseded by ADR-007 | #stt #ai #dictation |
 | [[ADR-007-full-clip-dictation\|ADR-007]] | Full-clip dictation, then text correction | accepted | #stt #ai #dictation |
+| [[ADR-008-claude-grok-cli-pins\|ADR-008]] | Pin Claude Code and Grok Build CLIs in the flake | accepted | #architecture #ai #deployment |
 | [[ADR-009-reject-strata\|ADR-009]] | Keep llama-swap + llama.cpp, reject Strata | accepted | #ai #architecture |
 
 ## Template
