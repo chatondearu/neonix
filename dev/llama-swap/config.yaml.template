@@ -29,13 +29,16 @@ models:
           --cache-type-v q8_0
           --jinja
 
-      # Coding / agentic (dense, vision, thinking on by default).
+      # Coding / agentic, thinking on by default. Dense: text only and one slot
+      # keep it fully on GPU (38 t/s); with mmproj + 4 slots auto-fit spills to CPU (14 t/s).
       "qwen3.8:27b-q4":
         cmd: |
           @llamaServerPath@
           -hf unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_XL
           --alias "unsloth/Qwen3.8-27B"
           --port ${PORT}
+          --no-mmproj
+          --parallel 1
           --ctx-size 32768
           --batch-size 2048
           --ubatch-size 512
@@ -49,13 +52,15 @@ models:
           --cache-type-v q8_0
           --jinja
 
-      # Fast MoE; auto-fit spills some experts to CPU.
+      # Fast MoE + vision; auto-fit spills some experts to CPU. Fit does not count
+      # the mmproj: the default 1 GiB margin OOMs on a 16k prompt, 2 GiB does not.
       "qwen3.6:35b-a3b-q4":
         cmd: |
           @llamaServerPath@
           -hf unsloth/Qwen3.6-35B-A3B-GGUF:UD-Q4_K_XL
           --alias "unsloth/Qwen3.6-35B-A3B"
           --port ${PORT}
+          --fit-target 2048
           --ctx-size 32768
           --batch-size 2048
           --ubatch-size 512
@@ -63,24 +68,6 @@ models:
           --top-p 0.95
           --top-k 20
           --min-p 0.0
-          --threads 8
-          --flash-attn on
-          --cache-type-k q8_0
-          --cache-type-v q8_0
-          --jinja
-
-      # Reasoning (Mamba-2 + MoE hybrid); auto-fit spills some experts to CPU.
-      "nemotron-3.5-lightning:30b-a3b-q4":
-        cmd: |
-          @llamaServerPath@
-          -hf unsloth/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-GGUF:UD-Q4_K_XL
-          --alias "unsloth/NVIDIA-Nemotron-3.5-Lightning-30B-A3B"
-          --port ${PORT}
-          --ctx-size 32768
-          --batch-size 2048
-          --ubatch-size 512
-          --temp 1.0
-          --top-p 0.95
           --threads 8
           --flash-attn on
           --cache-type-k q8_0
