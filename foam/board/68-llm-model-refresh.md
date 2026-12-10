@@ -13,6 +13,6 @@ About 6 current models, each loaded and measured on neo-nix, consumers updated.
 
 ## Acceptance
 
-- [ ] Each entry loaded with whisper resident, tok/s recorded in the plan
-- [ ] opencode.json, neomind, dictation defaults point at existing names
-- [ ] Unused cached GGUF listed (not deleted)
+- [x] Each entry loaded with whisper resident, tok/s recorded in the plan
+- [x] opencode.json, neomind, dictation defaults point at existing names
+- [x] Unused cached GGUF listed (not deleted)
