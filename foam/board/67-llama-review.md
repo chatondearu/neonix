@@ -1,6 +1,6 @@
 ---
 title: "fix(ai): llama-swap and llama.cpp review fixes"
-status: in-progress
+status: in-review
 priority: P2
 updated: 2026-12-10
 github_issue: 67
