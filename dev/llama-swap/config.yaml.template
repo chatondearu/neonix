@@ -1,5 +1,8 @@
 # llama-swap configuration
 # This config uses llama.cpp's server to serve models on demand
+# No --n-gpu-layers: setting it disables llama.cpp auto-fit (-fit, default on),
+# which keeps every layer on GPU when the model fits and spills MoE experts or
+# layers to CPU when it does not (whisper-server keeps ~4.4 GB VRAM). ADR-009.
 
 # Require API key (LAN-exposed). Value from LLAMA_SWAP_API_KEY via systemd EnvironmentFile.
 # Clients: Authorization: Bearer $LLAMA_SWAP_API_KEY  (or x-api-key / Basic)
@@ -18,7 +21,6 @@ models:  # Ordered from newest to oldest
           --batch-size 2048
           --ubatch-size 512
           --threads 8
-          --n-gpu-layers 999
           --flash-attn on
           --cache-type-k q8_0
           --cache-type-v q8_0
@@ -34,7 +36,6 @@ models:  # Ordered from newest to oldest
           --batch-size 2048
           --ubatch-size 512
           --threads 8
-          --n-gpu-layers 999
           --flash-attn on
           --cache-type-k q8_0
           --cache-type-v q8_0
@@ -51,7 +52,6 @@ models:  # Ordered from newest to oldest
           --batch-size 2048
           --ubatch-size 512
           --threads 8
-          --n-gpu-layers 999
           --flash-attn on
           --cache-type-k q8_0
           --cache-type-v q8_0
@@ -70,7 +70,6 @@ models:  # Ordered from newest to oldest
           --top-p 0.95
           --min-p 0.01
           --threads 8
-          --n-gpu-layers 999
           --flash-attn on
           --cache-type-k q8_0
           --cache-type-v q8_0
@@ -81,7 +80,6 @@ models:  # Ordered from newest to oldest
           @llamaServerPath@
           -hf unsloth/Devstral-Small-2-24B-Instruct-2512-GGUF:UD-Q4_K_XL
           --alias "unsloth/Devstral-Small-2-24B-Instruct-2512"
-          --n-gpu-layers 999
           --prio 3
           --min-p 0.01
           --ctx-size 65536
@@ -97,7 +95,6 @@ models:  # Ordered from newest to oldest
           @llamaServerPath@
           -hf unsloth/Devstral-Small-2-24B-Instruct-2512-GGUF:UD-Q8_K_XL
           --alias "unsloth/Devstral-Small-2-24B-Instruct-2512"
-          --n-gpu-layers 999
           --prio 3
           --min-p 0.01
           --ctx-size 16384
@@ -118,7 +115,6 @@ models:  # Ordered from newest to oldest
           --batch-size 2048
           --ubatch-size 2048
           --threads 8
-          --n-gpu-layers 999
           --flash-attn on
           --cache-type-k q8_0
           --cache-type-v q8_0
@@ -132,7 +128,6 @@ models:  # Ordered from newest to oldest
           --embeddings
           --batch-size 2048
           --ubatch-size 2048
-          --n-gpu-layers 999
           --threads 8
 
       "gpt-oss-low:20b":
@@ -146,7 +141,6 @@ models:  # Ordered from newest to oldest
           --ubatch-size 2048
           --threads 8
           --chat-template-kwargs '{"reasoning_effort": "low"}'
-          --n-gpu-layers 999
           --flash-attn on
           --cache-type-k q8_0
           --cache-type-v q8_0
@@ -163,7 +157,6 @@ models:  # Ordered from newest to oldest
           --ubatch-size 2048
           --threads 8
           --chat-template-kwargs '{"reasoning_effort": "medium"}'
-          --n-gpu-layers 999
           --flash-attn on
           --cache-type-k q8_0
           --cache-type-v q8_0
@@ -180,7 +173,6 @@ models:  # Ordered from newest to oldest
           --ubatch-size 2048
           --threads 8
           --chat-template-kwargs '{"reasoning_effort": "high"}'
-          --n-gpu-layers 999
           --flash-attn on
           --cache-type-k q8_0
           --cache-type-v q8_0
@@ -189,8 +181,8 @@ models:  # Ordered from newest to oldest
 # Root-level keys (not under models) — llama-swap 266 rejects nested ones as YAML.
 healthCheckTimeout: 28800  # 8 hours for large model download + loading
 
-# TTL keeps models in memory for specified seconds after last use
-ttl: 3600  # Keep models loaded for 1 hour (like OLLAMA_KEEP_ALIVE)
+# Default unload delay (s) after last use for every model; a root `ttl` key is ignored.
+globalTTL: 3600  # Keep models loaded for 1 hour (like OLLAMA_KEEP_ALIVE)
 
 # Groups allow running multiple models simultaneously
 groups:
