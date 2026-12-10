@@ -1,6 +1,6 @@
 # PLAN-67 — llama-swap and llama.cpp review fixes
 
-- **Status**: ready
+- **Status**: done
 - **PRD**: [[../prd/PRD-65-local-llm-stack|PRD-65]]
 - **Date**: 2026-12-10
 

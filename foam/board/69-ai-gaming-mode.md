@@ -1,6 +1,6 @@
 ---
 title: "feat(ai): ai-gaming mode stops llama-swap and whisper to free VRAM"
-status: in-review
+status: done
 priority: P2
 updated: 2026-12-10
 github_issue: 69

@@ -1,6 +1,6 @@
 # PLAN-69 — ai-gaming mode
 
-- **Status**: ready
+- **Status**: done
 - **PRD**: [[../prd/PRD-65-local-llm-stack|PRD-65]]
 - **Date**: 2026-12-10
 

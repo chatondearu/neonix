@@ -1,6 +1,6 @@
 # PLAN-68 — Refreshed llama-swap model list for 1x RTX 3090
 
-- **Status**: in-review (stacked on #67)
+- **Status**: done
 - **PRD**: [[../prd/PRD-65-local-llm-stack|PRD-65]]
 - **Date**: 2026-12-10
 
