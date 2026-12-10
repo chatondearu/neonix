@@ -1,6 +1,6 @@
 ---
 title: "feat(ai): refreshed llama-swap model list tested on 1x RTX 3090"
-status: in-progress
+status: in-review
 priority: P2
 updated: 2026-12-10
 github_issue: 68
