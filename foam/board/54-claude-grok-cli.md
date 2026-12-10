@@ -1,6 +1,6 @@
 ---
 title: "feat(ai): pin Claude Code and Grok Build CLIs"
-status: in-progress
+status: done
 priority: P0
 updated: 2026-12-10
 ---
@@ -11,6 +11,6 @@ Ship `claude` and unified Grok Build `grok` (aliases `agent`, `cursor-agent`) on
 
 ## Acceptance
 
-- [ ] `claude --version` and `grok --version` (2.x) after switch
-- [ ] `which cursor-agent` is the flake package, not nixpkgs `cursor-cli`
-- [ ] Bump path is `pkgs/*/update.sh` then rebuild (no `curl | bash`)
+- [x] `claude --version` and `grok --version` (2.x) after switch
+- [x] `which cursor-agent` is the flake package, not nixpkgs `cursor-cli`
+- [x] Bump path is `pkgs/*/update.sh` then rebuild (no `curl | bash`)
