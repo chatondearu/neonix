@@ -166,6 +166,7 @@ This configuration uses **NixOS with flakes** as the primary workflow, **without
 - Configured in `dev/ai.nix` and `dev/aitools.nix`
 - **ai-dev-kit** is the flake input `ai-dev-kit` only ([[foam/decisions/ADR-005-aitools-from-flake|ADR-005]]). Skills via kit `nix/maid.nix` with `repoPath = inputs.ai-dev-kit` (do not import kit `nixosModules.default`: second nix-maid). Do not point `repoPath` at a local clone and do not run `install.sh` against this home for kit skills. Host-only extras overlay nix-maid from this repo. Kit skills also link into `~/.gemini/config/skills` (Antigravity CLI).
 - **agy** is on PATH from this flake (`pkgs/agy`, light pin). First login is interactive Google OAuth: run `agy` once in a terminal. Store path is immutable — do not use `agy update` or `curl | bash`; bump with `bash pkgs/agy/update.sh` then `sudo nixos-rebuild switch --flake .#neo-nix`.
+- **cursor-cli** (Grok Build unified CLI) is `pkgs/cursor-cli`, not nixpkgs `cursor-cli` (lab tarball) and not nixpkgs `grok-cli` (superagent). Store path is immutable — do not `cursor-agent update` or `curl | bash`; bump with `bash pkgs/cursor-cli/update.sh` then `sudo nixos-rebuild switch --flake .#neo-nix`. PATH names: `grok`, `cursor-agent`, `agent`. Verify `grok --version` starts with `2.`.
 - opencode.json defines model providers and settings
 - Models available:
   - Gemma 3n-e4b (local)
