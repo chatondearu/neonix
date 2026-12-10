@@ -57,6 +57,7 @@ in {
   imports = [
     ./podman.nix
     ./ai.nix
+    ./ai-gaming.nix
     ./aitools.nix
     ./helix.nix
     ./direnv.nix
