@@ -1,6 +1,6 @@
 # PLAN-54 — Claude Code and Grok Build CLIs on neo-nix
 
-- **Status**: in-progress
+- **Status**: done
 - **PRD**: [[../prd/PRD-54-claude-grok-cli|PRD-54]]
 - **Date**: 2026-12-10
 
@@ -51,10 +51,10 @@ Pin Anthropic Claude Code and xAI unified Grok Build CLI as light packages (agy 
 
 ## Test plan
 
-- [ ] `nix build` / `nixos-rebuild build --flake .#neo-nix` includes the packages
-- [ ] After switch: `claude --version`, `grok --version` (2.x)
+- [x] `nix build` / `nixos-rebuild build --flake .#neo-nix` includes the packages
+- [x] After switch: `claude --version`, `grok --version` (2.x)
 
 ## Verification
 
-- [ ] Format Nix with alejandra
-- [ ] Update foam / ADR-008
+- [x] Format Nix with alejandra
+- [x] Update foam / ADR-008

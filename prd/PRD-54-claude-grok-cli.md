@@ -1,6 +1,6 @@
 # PRD-54 — Claude Code and Grok Build CLIs on neo-nix
 
-- **Status**: approved
+- **Status**: shipped
 - **Date**: 2026-12-10
 - **Tags**: #product #ai #deployment
 
@@ -10,10 +10,10 @@ neo-nix has no `claude` on PATH. The Grok Build unified CLI (`grok`, formerly Cu
 
 ## Goals
 
-- [ ] `claude` on PATH from a pinned native binary
-- [ ] Unified Grok Build CLI on PATH as `grok`, `agent`, and `cursor-agent` (version 2.x)
-- [ ] nixpkgs `cursor-cli` removed from the system closure
-- [ ] Updates via `pkgs/*/update.sh` (same light-pin path as `agy`), never `curl | bash`
+- [x] `claude` on PATH from a pinned native binary
+- [x] Unified Grok Build CLI on PATH as `grok`, `agent`, and `cursor-agent` (version 2.x)
+- [x] nixpkgs `cursor-cli` removed from the system closure
+- [x] Updates via `pkgs/*/update.sh` (same light-pin path as `agy`), never `curl | bash`
 
 ## Non-goals
 
@@ -33,14 +33,14 @@ neo-nix has no `claude` on PATH. The Grok Build unified CLI (`grok`, formerly Cu
 
 ### Functional
 
-- [ ] System packages provide `claude`, `grok`, `agent`, `cursor-agent`
-- [ ] Auto-update of store binaries is disabled; bump the pin instead
-- [ ] Kit skills keep linking into `~/.claude/skills` (existing maid)
+- [x] System packages provide `claude`, `grok`, `agent`, `cursor-agent`
+- [x] Auto-update of store binaries is disabled; bump the pin instead
+- [x] Kit skills keep linking into `~/.claude/skills` (existing maid)
 
 ### Non-functional
 
-- [ ] Prebuilt fetches only (no compile)
-- [ ] Unfree binaries allowed like `agy` / Cursor
+- [x] Prebuilt fetches only (no compile)
+- [x] Unfree binaries allowed like `agy` / Cursor
 
 ## Related project memory
 
