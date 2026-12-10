@@ -9,15 +9,18 @@
 apiKeys:
   - "${env.LLAMA_SWAP_API_KEY}"
 
-models:  # Ordered from newest to oldest
+# Benched on neo-nix (1x RTX 3090, whisper resident, b9190): plans/PLAN-68-llm-model-refresh.md.
+# -hf also fetches the repo mmproj (vision) unless --no-mmproj.
+models:
 
-      "gemma-4:31b-q4":
+      # General + vision. MoE A4B, fits fully on GPU.
+      "gemma-4:26b-a4b-q4":
         cmd: |
           @llamaServerPath@
-          -hf unsloth/gemma-4-31B-it-GGUF:UD-Q4_K_XL
-          --alias "unsloth/gemma-4-31B-it-GGUF"
+          -hf unsloth/gemma-4-26B-A4B-it-GGUF:UD-Q4_K_XL
+          --alias "unsloth/gemma-4-26B-A4B-it"
           --port ${PORT}
-          --ctx-size 16384
+          --ctx-size 32768
           --batch-size 2048
           --ubatch-size 512
           --threads 8
@@ -26,100 +29,81 @@ models:  # Ordered from newest to oldest
           --cache-type-v q8_0
           --jinja
 
-      "gemma-4:31b-q4-nothink":
+      # Coding / agentic (dense, vision, thinking on by default).
+      "qwen3.8:27b-q4":
         cmd: |
           @llamaServerPath@
-          -hf unsloth/gemma-4-31B-it-GGUF:UD-Q4_K_XL
-          --alias "unsloth/gemma-4-31B-it-GGUF"
-          --port ${PORT}
-          --ctx-size 16384
-          --batch-size 2048
-          --ubatch-size 512
-          --threads 8
-          --flash-attn on
-          --cache-type-k q8_0
-          --cache-type-v q8_0
-          --chat-template-kwargs '{"enable_thinking": false}'
-          --jinja
-
-      "qwen3.5:35b-a3b-q4":
-        cmd: |
-          @llamaServerPath@
-          -hf unsloth/Qwen3.5-35B-A3B-GGUF:UD-Q4_K_XL
-          --alias "unsloth/Qwen3.5-35B-A3B"
-          --port ${PORT}
-          --ctx-size 16384
-          --batch-size 2048
-          --ubatch-size 512
-          --threads 8
-          --flash-attn on
-          --cache-type-k q8_0
-          --cache-type-v q8_0
-          --jinja
-
-      "glm-4.7-flash:q4":
-        cmd: |
-          @llamaServerPath@
-          -hf unsloth/GLM-4.7-Flash-GGUF:UD-Q4_K_XL
-          --alias "unsloth/GLM-4.7-Flash"
+          -hf unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_XL
+          --alias "unsloth/Qwen3.8-27B"
           --port ${PORT}
           --ctx-size 32768
           --batch-size 2048
           --ubatch-size 512
           --temp 1.0
           --top-p 0.95
-          --min-p 0.01
+          --top-k 20
+          --min-p 0.0
           --threads 8
           --flash-attn on
           --cache-type-k q8_0
           --cache-type-v q8_0
           --jinja
 
-      "devstral-2:24b-q4":
+      # Fast MoE; auto-fit spills some experts to CPU.
+      "qwen3.6:35b-a3b-q4":
         cmd: |
           @llamaServerPath@
-          -hf unsloth/Devstral-Small-2-24B-Instruct-2512-GGUF:UD-Q4_K_XL
-          --alias "unsloth/Devstral-Small-2-24B-Instruct-2512"
-          --prio 3
-          --min-p 0.01
-          --ctx-size 65536
+          -hf unsloth/Qwen3.6-35B-A3B-GGUF:UD-Q4_K_XL
+          --alias "unsloth/Qwen3.6-35B-A3B"
           --port ${PORT}
-          --threads 8
-          --flash-attn on
-          --cache-type-k q4_0
-          --cache-type-v q4_0
-          --jinja
-
-      "devstral-2:24b-q8":
-        cmd: |
-          @llamaServerPath@
-          -hf unsloth/Devstral-Small-2-24B-Instruct-2512-GGUF:UD-Q8_K_XL
-          --alias "unsloth/Devstral-Small-2-24B-Instruct-2512"
-          --prio 3
-          --min-p 0.01
-          --ctx-size 16384
-          --port ${PORT}
-          --threads 8
-          --flash-attn on
-          --cache-type-k q8_0
-          --cache-type-v q8_0
-          --jinja
-
-      # --no-jinja: its Jinja chat template fails to parse (jinja is on by default in b9190).
-      "apriel-thinker:15b":
-        cmd: |
-          @llamaServerPath@
-          -hf unsloth/Apriel-1.5-15b-Thinker-GGUF:UD-Q8_K_XL
-          --alias "unsloth/Apriel-1.5-15b-Thinker"
-          --port ${PORT}
-          --ctx-size 16384
+          --ctx-size 32768
           --batch-size 2048
-          --ubatch-size 2048
+          --ubatch-size 512
+          --temp 1.0
+          --top-p 0.95
+          --top-k 20
+          --min-p 0.0
           --threads 8
           --flash-attn on
           --cache-type-k q8_0
           --cache-type-v q8_0
-          --no-jinja
+          --jinja
+
+      # Reasoning (Mamba-2 + MoE hybrid); auto-fit spills some experts to CPU.
+      "nemotron-3.5-lightning:30b-a3b-q4":
+        cmd: |
+          @llamaServerPath@
+          -hf unsloth/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-GGUF:UD-Q4_K_XL
+          --alias "unsloth/NVIDIA-Nemotron-3.5-Lightning-30B-A3B"
+          --port ${PORT}
+          --ctx-size 32768
+          --batch-size 2048
+          --ubatch-size 512
+          --temp 1.0
+          --top-p 0.95
+          --threads 8
+          --flash-attn on
+          --cache-type-k q8_0
+          --cache-type-v q8_0
+          --jinja
+
+      # Small fast: dictation cleanup and neomind. Text only, thinking off for low TTFT.
+      "nemotron-3.5-bolt:e4b-q4":
+        cmd: |
+          @llamaServerPath@
+          -hf unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF:UD-Q4_K_XL
+          --alias "unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B"
+          --port ${PORT}
+          --no-mmproj
+          --ctx-size 32768
+          --batch-size 2048
+          --ubatch-size 512
+          --threads 8
+          --flash-attn on
+          --cache-type-k q8_0
+          --cache-type-v q8_0
+          --reasoning off
+          --jinja
 
       "embeddinggemma:300m":
         cmd: |
@@ -131,54 +115,6 @@ models:  # Ordered from newest to oldest
           --batch-size 2048
           --ubatch-size 2048
           --threads 8
-
-      "gpt-oss-low:20b":
-        cmd: |
-          @llamaServerPath@
-          -hf ggml-org/gpt-oss-20b-GGUF
-          --alias "ggml-org/gpt-oss-20b-GGUF"
-          --port ${PORT}
-          --ctx-size 16384
-          --batch-size 4096
-          --ubatch-size 2048
-          --threads 8
-          --chat-template-kwargs '{"reasoning_effort": "low"}'
-          --flash-attn on
-          --cache-type-k q8_0
-          --cache-type-v q8_0
-          --jinja
-
-      "gpt-oss-medium:20b":
-        cmd: |
-          @llamaServerPath@
-          -hf ggml-org/gpt-oss-20b-GGUF
-          --alias "ggml-org/gpt-oss-20b-GGUF"
-          --port ${PORT}
-          --ctx-size 16384
-          --batch-size 4096
-          --ubatch-size 2048
-          --threads 8
-          --chat-template-kwargs '{"reasoning_effort": "medium"}'
-          --flash-attn on
-          --cache-type-k q8_0
-          --cache-type-v q8_0
-          --jinja
-
-      "gpt-oss-high:20b":
-        cmd: |
-          @llamaServerPath@
-          -hf ggml-org/gpt-oss-20b-GGUF
-          --alias "ggml-org/gpt-oss-20b-GGUF"
-          --port ${PORT}
-          --ctx-size 16384
-          --batch-size 4096
-          --ubatch-size 2048
-          --threads 8
-          --chat-template-kwargs '{"reasoning_effort": "high"}'
-          --flash-attn on
-          --cache-type-k q8_0
-          --cache-type-v q8_0
-          --jinja
 
 # Root-level keys (not under models) — llama-swap 266 rejects nested ones as YAML.
 healthCheckTimeout: 28800  # 8 hours for large model download + loading

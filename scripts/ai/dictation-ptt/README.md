@@ -190,7 +190,7 @@ File: `~/.config/dictation-ptt/lexicon.json` (override with `DICTATION_LEXICON`)
 
 `words` are sent as the whisper.cpp initial `prompt`, joined in file order with `", "`. `replacements` run on the transcript before cleanup: whole word, case-insensitive match on `from`, `to` written exactly. A longer `from` is applied before a shorter one so a phrase is not split into words.
 
-Cleanup is `POST` `DICTATION_LLM_URL` (default `http://127.0.0.1:9292/v1/chat/completions`) with model `DICTATION_LLM_MODEL` (default `glm-4.7-flash:q4`). The JSON body contains the replaced transcript and the lexicon spellings. It asks the model to fix punctuation, capitalization, fillers, and obvious recognition errors without paraphrasing, reordering, or adding. Timeout is 20 seconds. The bearer is `LLAMA_SWAP_API_KEY` when set, otherwise the agenix EnvironmentFile `/run/agenix/llama-swap-api-key`. That value is never logged.
+Cleanup is `POST` `DICTATION_LLM_URL` (default `http://127.0.0.1:9292/v1/chat/completions`) with model `DICTATION_LLM_MODEL` (default `nemotron-3.5-bolt:e4b-q4`). The JSON body contains the replaced transcript and the lexicon spellings. It asks the model to fix punctuation, capitalization, fillers, and obvious recognition errors without paraphrasing, reordering, or adding. Timeout is 20 seconds. The bearer is `LLAMA_SWAP_API_KEY` when set, otherwise the agenix EnvironmentFile `/run/agenix/llama-swap-api-key`. That value is never logged.
 
 Failure paste: if cleanup times out, returns a non-200 (including 401), or returns an empty message, dictation pastes the lexicon-corrected transcript and raises one critical notice.
 
