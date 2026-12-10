@@ -162,7 +162,7 @@ def test_api_key_env_wins_and_file_is_parsed(tmp_path: Path) -> None:
 
 def test_defaults_match_plan() -> None:
     assert lex.DEFAULT_LLM_URL == "http://127.0.0.1:9292/v1/chat/completions"
-    assert lex.DEFAULT_LLM_MODEL == "glm-4.7-flash:q4"
+    assert lex.DEFAULT_LLM_MODEL == "nemotron-3.5-bolt:e4b-q4"
     assert lex.LLM_TIMEOUT_SECONDS == 20.0
 
 
@@ -273,7 +273,7 @@ def test_cleanup_success_sends_text_and_spellings_not_audio() -> None:
     assert httpd.auths == [f"Bearer {secret}"]
     assert httpd.types[0].startswith("application/json")
     body = json.loads(httpd.bodies[0])
-    assert body["model"] == "glm-4.7-flash:q4"
+    assert body["model"] == "nemotron-3.5-bolt:e4b-q4"
     assert "audio" not in body
     assert "file" not in body
     assert b"RIFF" not in httpd.bodies[0]
