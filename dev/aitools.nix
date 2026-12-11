@@ -10,7 +10,13 @@
   config,
   ...
 }: {
-  imports = [inputs.ai-dev-kit.nixosModules.cdaAitools];
+  imports = [
+    inputs.ai-dev-kit.nixosModules.cdaAitools
+    inputs.ai-dev-kit.nixosModules.browserQA
+  ];
+
+  # nix-ld libraries for Playwright's downloaded browsers (kit #560).
+  aiDevKit.browserQA.enable = true;
 
   cda.aitools = {
     enable = true;
