@@ -32,7 +32,9 @@
       home = "/home/chaton/.local/state/cdamux";
       # Alt-N → dedicated cdamux-nav (ADR-014 / kit #349); needs deploy.enable
       navBind.enable = true;
+      hooks.enable = true;
     };
+    kissHooks.enable = true;
     tmux = {
       clipboard = "wayland";
       # persist.enable toggles resurrect+continuum together; continuum restore
