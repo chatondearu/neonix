@@ -35,6 +35,9 @@
       hooks.enable = true;
     };
     kissHooks.enable = true;
+    # mise trusted_config_paths + direnv whitelist for projectsRoot (/hdd/dev),
+    # extraRoots and the cdamux worktrees dir (kit #569).
+    trust.enable = true;
     tmux = {
       clipboard = "wayland";
       # persist.enable toggles resurrect+continuum together; continuum restore
