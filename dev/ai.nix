@@ -26,6 +26,7 @@ in {
     (callPackage ../pkgs/grok-cli/default.nix {})
     (callPackage ../pkgs/OpenAgentsControl/default.nix {})
     (callPackage ../pkgs/dictation-ptt/default.nix {})
+    (callPackage ../pkgs/fluffmind/default.nix {})
   ];
 
   # Official live daemon: systemd neomind (User=chaton). After switch, stop
