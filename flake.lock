@@ -76,17 +76,17 @@
         ]
       },
       "locked": {
-        "lastModified": 1796228887,
-        "narHash": "sha256-b6EnAOm5GoqCooPv8JjzjW31ZVG7W+a8khVeXSLwqWk=",
+        "lastModified": 1796627027,
+        "narHash": "sha256-hGclczHe1GXiRIQdZB5sA8owTf/J6Rbyfjx+X5Fal/Y=",
         "owner": "chatondearu",
         "repo": "ai-dev-kit",
-        "rev": "deb65c5da8324e75c80d52609d32b28f2bc0a017",
+        "rev": "2af49e5dbe7a55b09ef9237ea2022f868362d37c",
         "type": "github"
       },
       "original": {
         "owner": "chatondearu",
         "repo": "ai-dev-kit",
-        "rev": "deb65c5da8324e75c80d52609d32b28f2bc0a017",
+        "rev": "2af49e5dbe7a55b09ef9237ea2022f868362d37c",
         "type": "github"
       }
     },
@@ -504,11 +504,11 @@
         "nixpkgs": "nixpkgs_5"
       },
       "locked": {
-        "lastModified": 1796551959,
-        "narHash": "sha256-iZsvutLREATUwQ4jWaanf7bHqr8FnBplQJqfPKPzEIo=",
+        "lastModified": 1797116641,
+        "narHash": "sha256-bMKHr59Zm4LcCLp6jz9qAU2YBTqGvlvM+mu6EgiUh5U=",
         "ref": "refs/heads/main",
-        "rev": "25aa5e2bde863b1378d5f9b095278e56ea5afc25",
-        "revCount": 663,
+        "rev": "3ad7f62fe77c274f05a4fa1d141421fba5c11755",
+        "revCount": 686,
         "type": "git",
         "url": "ssh://git@github.com/chatondearu/neomind.git"
       },
