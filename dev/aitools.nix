@@ -53,6 +53,8 @@
     # Official Coolify CLI on PATH (kit #344). URL + token live in
     # age.secrets.coolify-token (never in the Nix store).
     coolify.enable = true;
+    # rtk binary on PATH (kit option cda.aitools.rtk).
+    rtk.enable = true;
     moshiHook = {
       enable = false;
     };
