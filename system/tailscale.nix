@@ -13,6 +13,12 @@
   # Headscale control plane (must match `tailscale debug prefs` ControlURL).
   headscaleLoginServer = "https://headscale.neomatix.net";
 in {
+  # Strict rpfilter drops Tailscale traffic; trust the tailnet interface for inbound.
+  networking.firewall = {
+    checkReversePath = "loose";
+    trustedInterfaces = ["tailscale0"];
+  };
+
   services.tailscale = {
     enable = true;
     openFirewall = true;
