@@ -86,6 +86,18 @@
             # Fil 2026-12-06, global orch cap.
             [orchestrator]
             max_workers = 12
+
+            # Command prefixes Claude workers may run in this project (ADR-019).
+            [worker.projects."/hdd/dev/chatondearu/fluffmind"]
+            allow = [
+              "pnpm install",
+              "pnpm lint",
+              "pnpm typecheck",
+              "pnpm test",
+              "pnpm build",
+              "pnpm --filter ./apps/web run typecheck",
+              "pnpm run test:parity",
+            ]
           ''
         )
       );
