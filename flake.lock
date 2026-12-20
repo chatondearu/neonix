@@ -504,11 +504,11 @@
         "nixpkgs": "nixpkgs_5"
       },
       "locked": {
-        "lastModified": 1797689344,
-        "narHash": "sha256-opy2wzVG7+YK+olzRP9Fnj5Ihng09a+ji9dK2oy8MDk=",
+        "lastModified": 1797725637,
+        "narHash": "sha256-qXg5Vln6DrNDHyWYnuQYl2xTh8LcW8j2XRlAmL7SBak=",
         "ref": "refs/heads/main",
-        "rev": "18b3a450c8f47c9085e40bcc9b195bf9455bb27a",
-        "revCount": 888,
+        "rev": "32d5eeb4e102e987f03ba0030316e21651f9019e",
+        "revCount": 895,
         "type": "git",
         "url": "ssh://git@github.com/chatondearu/neomind.git"
       },
