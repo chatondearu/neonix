@@ -46,8 +46,7 @@
     nirinit.url = "github:amaanq/nirinit";
     nirinit.inputs.nixpkgs.follows = "nixpkgs";
 
-    # Pinned on purpose (maintainer order): guarantees an up-to-date cdamux.
-    ai-dev-kit.url = "github:chatondearu/ai-dev-kit/7a5474dd79f782b1341f322f04e2cdb436efe51e";
+    ai-dev-kit.url = "github:chatondearu/ai-dev-kit";
     ai-dev-kit.inputs.nixpkgs.follows = "nixpkgs-unstable";
 
     # Workstation daemon (nixosModules.neomind). Follow main; no v* pin.
