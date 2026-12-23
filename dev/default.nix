@@ -4,6 +4,10 @@
   ...
 }: let
   identity = import ./../identity.nix;
+  # Public half of identity.githubSshSigningKey, for local verification (%G?).
+  allowedSigners = pkgs.writeText "allowed_signers" ''
+    ${identity.githubEmail} namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMCuG8fz3Bx74u9IivnC8ZFUBxrg0c6ZWtKpqk7RVbHH
+  '';
 in {
   environment.systemPackages = with pkgs;
     [
@@ -49,6 +53,7 @@ in {
           commit.gpgsign = true;
           tag.gpgSign = true;
           gpg.format = "ssh";
+          gpg.ssh.allowedSignersFile = "${allowedSigners}";
         });
   };
 
