@@ -87,8 +87,13 @@
             [orchestrator]
             max_workers = 12
 
+            # Both worker keys need a kit rev newer than 779237d.
+            [worker.projects."/home/chaton/etc/nixos"]
+            default_nix_cache = true
+
             # Command prefixes Claude workers may run in this project (ADR-019).
             [worker.projects."/hdd/dev/chatondearu/fluffmind"]
+            dev_shell = true
             allow = [
               "pnpm install",
               "pnpm lint",
