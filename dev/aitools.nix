@@ -99,6 +99,9 @@
               "pnpm run test:parity",
             ]
 
+            [worker.projects."/hdd/dev/neomatix/neomatixlimited-app"]
+            allow = ["pnpm install", "pnpm run build", "pnpm run generate"]
+
             [worker.projects."/hdd/dev/chatondearu/nomorecallcenter"]
             allow = [
               "pnpm install",
