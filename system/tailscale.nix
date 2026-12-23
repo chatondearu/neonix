@@ -19,7 +19,7 @@ in {
     trustedInterfaces = ["tailscale0"];
   };
 
-  # MagicDNS stays off (Pi-hole keeps LAN names); pin the Motoko UIs instead.
+  # MagicDNS stays off (Pi-hole keeps LAN names); pin the Motoko UIs and nmcc admin instead.
   networking.hosts."100.64.100.1" = [
     "grafana.motoko.tail"
     "alertmanager.motoko.tail"
@@ -27,6 +27,7 @@ in {
     "loki.motoko.tail"
     "homepage.motoko.tail"
     "alloy.motoko.tail"
+    "nmcc-admin.neomatix.net"
   ];
 
   services.tailscale = {
