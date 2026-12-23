@@ -114,7 +114,6 @@
               "pnpm lists:acceptance",
               "pnpm rules:acceptance",
               "pnpm admin:acceptance",
-              "pnpm ui:parity*",
               "pnpm ui:parity",
               "pnpm ui:parity:tokens",
               "pnpm ui:parity:components",
