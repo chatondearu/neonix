@@ -98,6 +98,25 @@
               "pnpm --filter ./apps/web run typecheck",
               "pnpm run test:parity",
             ]
+
+            [worker.projects."/hdd/dev/chatondearu/nomorecallcenter"]
+            allow = [
+              "pnpm install",
+              "pnpm build",
+              "pnpm run test",
+              "pnpm run typecheck",
+              "pnpm db:generate",
+              "pnpm smoke",
+              "pnpm --filter @nmcc/shared run test",
+              "pnpm --filter @nmcc/app run typecheck",
+              "pnpm stats:acceptance",
+              "pnpm auth:acceptance",
+              "pnpm lists:acceptance",
+              "pnpm rules:acceptance",
+              "pnpm admin:acceptance",
+              "pnpm ui:parity*",
+              "pnpm exec playwright",
+            ]
           ''
         )
       );
