@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Backup / flash / restore an Xteink e-reader with esptool. See README.md.
-# FW_X3X4, FW_X4PRO, FW_X4C and FW_VERSION are injected by flake.nix.
+# FW_X3X4, FW_X4PRO and FW_VERSION are injected by flake.nix.
 set -euo pipefail
+
+# Inherited flash mode/freq/size would rewrite the image header on write.
+unset ESPTOOL_FM ESPTOOL_FF ESPTOOL_FS
 
 FLASH_SIZE=$((0x1000000)) # 16 MB
 PORT=${XTEINK_PORT:-/dev/ttyACM0}
@@ -15,7 +18,7 @@ die() {
 }
 
 usage() {
-  die "usage: xteink info|backup|flash|restore <x3|x4|x4pro|x4c> [backup.bin for restore]"
+  die "usage: xteink info|backup|flash|restore <x3|x4|x4pro> [backup.bin for restore]"
 }
 
 # Every call leaves the chip in the bootloader unless a later --after wins.
@@ -42,19 +45,30 @@ le32() {
   echo $((16#${b[3]}${b[2]}${b[1]}${b[0]}))
 }
 
-# partition <image> <type hex> <subtype hex> -> "offset size" from the table at 0x8000
+# partition <file> <table offset in file> <type hex> <subtype hex> -> "offset size"
 partition() {
   local i at head
   for ((i = 0; i < 95; i++)); do
-    at=$((0x8000 + i * 32))
+    at=$(($2 + i * 32))
     head=$(od -An -tx1 -j "$at" -N4 "$1" | tr -d ' ')
     [[ $head == aa50* ]] || return 1
-    if [[ $head == "aa50$2$3" ]]; then
+    if [[ $head == "aa50$3$4" ]]; then
       echo "$(le32 "$1" $((at + 4))) $(le32 "$1" $((at + 8)))"
       return 0
     fi
   done
   return 1
+}
+
+# check_layout <file> <table offset in file> <firmware> <what is checked>
+check_layout() {
+  local app ota
+  app=$(partition "$1" "$2" 00 10) || die "no ota_0 partition in $4"
+  ota=$(partition "$1" "$2" 01 00) || die "no otadata partition in $4"
+  [[ ${app% *} -eq $((0x10000)) && ${app#* } -ge $(stat -Lc %s "$3") ]] ||
+    die "ota_0 is not at 0x10000 or too small in $4, unknown layout"
+  [[ ${ota% *} -eq $((0xe000)) && ${ota#* } -eq $((0x2000)) ]] ||
+    die "otadata is not at 0xe000 in $4, unknown layout"
 }
 
 # Size and checksum of a backup file.
@@ -87,10 +101,11 @@ do_backup() {
   mv "$file.part" "$file"
   echo "Backup: $file"
   echo "Copy it (and the .sha256) to a second disk before flashing."
+  echo "It holds whatever runs now: it is stock only if you never flashed this unit."
 }
 
 do_flash() {
-  local fw=$1 backup="" f app ota tmp
+  local fw=$1 backup="" f tmp
   probe
   for f in "$BACKUP_DIR/xteink-$mac-"*.bin; do # glob sorts by timestamp
     [[ -f $f ]] && backup=$f
@@ -98,22 +113,21 @@ do_flash() {
   [[ -n $backup ]] || die "no backup for device $mac in $BACKUP_DIR, run the backup app first"
   check_backup "$backup"
 
-  # The layout of this very device must match what we are about to write.
-  app=$(partition "$backup" 00 10) || die "no ota_0 partition in $backup"
-  ota=$(partition "$backup" 01 00) || die "no otadata partition in $backup"
-  [[ ${app% *} -eq $((0x10000)) && ${app#* } -ge $(stat -Lc %s "$fw") ]] ||
-    die "ota_0 is not at 0x10000 or too small, unknown layout"
-  [[ ${ota% *} -eq $((0xe000)) && ${ota#* } -eq $((0x2000)) ]] ||
-    die "otadata is not at 0xe000, unknown layout"
+  tmp=$(mktemp -d)
+  # shellcheck disable=SC2064
+  trap "rm -rf '$tmp'" EXIT
+
+  # Both the backup and the table on the device right now must match what we
+  # are about to write: the layout may have changed since the backup.
+  check_layout "$backup" $((0x8000)) "$fw" "$backup"
+  esp read-flash 0x8000 0xc00 "$tmp/table.bin" || die "could not read the partition table"
+  check_layout "$tmp/table.bin" 0 "$fw" "the device partition table"
 
   echo "Device $mac, CrossPoint $FW_VERSION, backup $backup"
   echo "Writes the app at 0x10000 and erases otadata (0xe000) so that it boots."
   echo "Only continue if this unit is not USB-locked (README, Risks)."
   confirm "flash $mac"
 
-  tmp=$(mktemp -d)
-  # shellcheck disable=SC2064
-  trap "rm -rf '$tmp'" EXIT
   head -c 8192 /dev/zero | tr '\0' '\377' >"$tmp/otadata-blank.bin"
   esptool --chip "$chip" --port "$PORT" --baud 921600 \
     write-flash 0x10000 "$fw" 0xe000 "$tmp/otadata-blank.bin"
@@ -126,6 +140,7 @@ do_restore() {
   probe
   [[ ${file##*/} == "xteink-$mac-"* ]] || die "this backup is not from device $mac"
   echo "Overwrites the whole flash of device $mac with $file"
+  echo "A backup taken after a flash is not stock firmware, the newest one included: check its date."
   confirm "restore $mac"
   esptool --chip "$chip" --port "$PORT" --baud 921600 write-flash 0 "$file"
   echo "Restored. Press Reset, then hold Power for a few seconds."
@@ -136,7 +151,7 @@ model=${2:-}
 case $model in
   x3 | x4) chip=esp32c3 fw=$FW_X3X4 ;;
   x4pro) chip=esp32s3 fw=$FW_X4PRO ;;
-  x4c) chip=esp32s3 fw=$FW_X4C ;;
+  x4c) die "X4 Classic: upstream documents no USB flash or recovery, refusing" ;;
   *) usage ;;
 esac
 
