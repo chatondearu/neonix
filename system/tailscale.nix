@@ -19,6 +19,16 @@ in {
     trustedInterfaces = ["tailscale0"];
   };
 
+  # MagicDNS stays off (Pi-hole keeps LAN names); pin the Motoko UIs instead.
+  networking.hosts."100.64.100.1" = [
+    "grafana.motoko.tail"
+    "alertmanager.motoko.tail"
+    "victoriametrics.motoko.tail"
+    "loki.motoko.tail"
+    "homepage.motoko.tail"
+    "alloy.motoko.tail"
+  ];
+
   services.tailscale = {
     enable = true;
     openFirewall = true;
