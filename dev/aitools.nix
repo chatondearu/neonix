@@ -115,6 +115,10 @@
               "pnpm rules:acceptance",
               "pnpm admin:acceptance",
               "pnpm ui:parity*",
+              "pnpm ui:parity",
+              "pnpm ui:parity:tokens",
+              "pnpm ui:parity:components",
+              "pnpm ui:parity:captures",
               "pnpm exec playwright",
             ]
           ''
