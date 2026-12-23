@@ -1,0 +1,5 @@
+# Device dumps and firmware images are never committed.
+backups/
+*.bin
+*.bin.sha256
+*.part

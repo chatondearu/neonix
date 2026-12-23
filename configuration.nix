@@ -22,6 +22,7 @@
     ./system/security.nix
     ./system/secrets.nix
     ./system/devices.nix
+    ./system/xteink.nix
     ./system/update-notifier.nix
     ./system/debug.nix
 
