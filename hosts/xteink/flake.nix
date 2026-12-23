@@ -16,7 +16,6 @@
       };
     x3x4 = firmware "x3-x4" "84a98c7ec30b6577f15c9fa8dd83304b46952bff47e941ff794d428dc3021cb0";
     x4pro = firmware "x4pro" "e815cb538285c64ec8c532bcb5b91fd327cfb2f83ae3174f2802fe005199b771";
-    x4c = firmware "x4c" "ec3eeadc15388c5eaf456c2ec2ebdeea0f16116c0286db70e77b9aee8ceec461";
 
     xteink = pkgs.writeShellApplication {
       name = "xteink";
@@ -24,7 +23,6 @@
       text = ''
         FW_X3X4=${x3x4}
         FW_X4PRO=${x4pro}
-        FW_X4C=${x4c}
         FW_VERSION=${version}
         ${builtins.readFile ./xteink.sh}
       '';

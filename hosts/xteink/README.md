@@ -18,7 +18,7 @@ Flash [CrossPoint Reader](https://github.com/crosspoint-reader/crosspoint-reader
 - **Bricking.** A wrong image or a cut cable can leave the device unbootable.
   The backup is the way back, as long as USB flashing still works.
 - **Wrong model.** X4 Pro and X4 Classic use the same chip, so `--chip` cannot
-  tell them apart. You must pick the right one.
+  tell them apart. Never pass `x4pro` for a Classic.
 
 ## Which device do I have?
 
@@ -29,11 +29,15 @@ Read the box, the order or the label. The argument of every command is the model
 | `x3` | Xteink X3 (528x792 screen, tilt page turn) | ESP32-C3 | `x3-x4` |
 | `x4` | Xteink X4 (480x800 screen) | ESP32-C3 | `x3-x4` |
 | `x4pro` | Xteink X4 Pro | ESP32-S3 | `x4pro` |
-| `x4c` | Xteink X4 Classic | ESP32-S3 | `x4c` |
 
-X3 and X4 share the procedure and the firmware. X4 Pro / X4 Classic differ only
-by chip and asset here, but their stock partition layout was not checked: `flash`
-refuses if `ota_0` / `otadata` are not where it expects them.
+X3 and X4 share the procedure and the firmware. X4 Pro differs by chip and
+asset, and its stock partition layout was not checked: `flash` refuses if
+`ota_0` / `otadata` are not where it expects them.
+
+**X4 Classic is refused** (`x4c`). The release has an `x4c` asset, but upstream
+documents neither a `0x10000` USB flash for it nor its recovery: the
+[debug tool](https://crosspointreader.com/debug) restore and repair do not list
+it.
 
 ## Prerequisites
 
@@ -67,13 +71,17 @@ change it) as `xteink-<mac>-<date>.bin` plus `.sha256`. The full dump takes a
 while (upstream quotes about 25 minutes for their browser tool). Copy it to a
 second disk. It can contain your Wi-Fi credentials: keep it private.
 
+A backup holds whatever the device ran at that moment. **Only one taken before
+the first flash is stock firmware**; later ones, including the newest (the one
+`flash` checks), are not.
+
 `flash` refuses to write unless all of this holds:
 
 - a backup named after this device's MAC exists, is exactly 16777216 bytes and
   matches its `.sha256` (the newest one is used);
 - secure boot and flash encryption are reported disabled, flash is 16 MB;
-- that backup's partition table has `ota_0` at `0x10000` (large enough) and
-  `otadata` at `0xe000`;
+- the partition table, both in that backup and as read from the device just now,
+  has `ota_0` at `0x10000` (large enough) and `otadata` at `0xe000`;
 - you type the confirmation phrase in a terminal.
 
 It writes the image at `0x10000` (the
@@ -91,7 +99,6 @@ different file fails the build.
 |---|---|
 | `x3-x4` | `84a98c7ec30b6577f15c9fa8dd83304b46952bff47e941ff794d428dc3021cb0` |
 | `x4pro` | `e815cb538285c64ec8c532bcb5b91fd327cfb2f83ae3174f2802fe005199b771` |
-| `x4c` | `ec3eeadc15388c5eaf456c2ec2ebdeea0f16116c0286db70e77b9aee8ceec461` |
 
 ## Did it work?
 
@@ -118,7 +125,7 @@ No USB needed
 - **OTA:** Settings → System → Check for updates, over Wi-Fi.
 - **SD card:** copy the release asset to the card as `firmware.bin`.
 
-To bump the pin used here, change `version` and the three sha256 in `flake.nix`
+To bump the pin used here, change `version` and the two sha256 in `flake.nix`
 (`digest` field of the
 [latest release API](https://api.github.com/repos/crosspoint-reader/crosspoint-reader/releases/latest)).
 
@@ -136,7 +143,7 @@ bash test_xteink.sh   # write guards, with a fake esptool
   source of the esptool 5.7.0 pinned by `flake.lock`, **not confirmed by a
   run**. A mismatch makes the scripts refuse, not write.
 - Release digests come from the GitHub API read over the web.
-- Stock partition layouts, especially X4 Pro / X4 Classic.
+- Stock partition layouts, especially X4 Pro.
 - The udev rule, and automatic reset into download mode over USB. No manual
   download-mode button sequence was found for these devices.
 
