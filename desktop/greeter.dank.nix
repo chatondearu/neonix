@@ -8,11 +8,11 @@
   disabledModules = ["services/display-managers/dms-greeter.nix"];
 
   imports = [
-    # Unstable renamed the file to dux-greeter.nix; services.displayManager.dms-greeter still aliases
+    # Unstable renamed the module and its options to dux-greeter
     "${inputs.nixpkgs-unstable}/nixos/modules/services/display-managers/dux-greeter.nix"
   ];
 
-  services.displayManager.dms-greeter = {
+  services.displayManager.dux-greeter = {
     enable = true;
     # Greeter was split out of DankMaterialShell into dank-greeter (pkgs.dms-greeter).
     # Do not point this at inputs.dms (shell-only) — that package no longer ships bin/dms-greeter.

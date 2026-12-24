@@ -10,7 +10,7 @@
   disabledModules = ["programs/wayland/dms-shell.nix"];
 
   imports = [
-    # Unstable renamed the file to dux-shell.nix; programs.dms-shell still aliases
+    # Unstable renamed the module and its options to dux-shell
     "${inputs.nixpkgs-unstable}/nixos/modules/programs/wayland/dux-shell.nix"
     inputs.dms-plugin-registry.nixosModules.default
     inputs.dcal.nixosModules.dank-calendar
@@ -31,7 +31,7 @@
     gst_all_1.gst-plugins-good
   ];
 
-  programs.dms-shell = {
+  programs.dux-shell = {
     enable = true;
     package = inputs.dms.packages.${pkgs.stdenv.hostPlatform.system}.default;
 
