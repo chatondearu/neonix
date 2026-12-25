@@ -2,25 +2,29 @@
 title: "chore(security): post-quantum hardening actions"
 status: backlog
 priority: P2
-updated: 2026-12-23
+updated: 2026-12-25
 ---
 
 ## Goal
 
 Reduce "harvest now, decrypt later" exposure of committed secrets and remote links.
 
+Plan: [[../plans/PLAN-post-quantum-migration]] (waits for decisions D1 to D7).
+
 ## Steps
 
 In this order:
 
-1. [ ] agenix secrets: rotate the Coolify token and the llama-swap key periodically, or move to an age post-quantum identity and then rotate. Do not commit new long-lived secrets before that migration.
-2. [ ] Upgrade Headscale to >= 0.29.8 on Motoko first, then Tailscale to >= 1.106.
-3. [ ] NAS SSH: OpenSSH 8.2 has no configuration fix, so reach the NAS over the tailnet (see [[board/home-lan-remote-access|home LAN remote access]]).
-4. [ ] Check the key exchange (KEX) algorithm negotiated with Motoko.
+1. [ ] Phase 0: fix the `.certbot` ignore rule. Do not commit new long-lived secrets before phase 1.
+2. [ ] Phase 1: move agenix secrets to sops-nix with post-quantum age recipients, then rotate the Coolify token and the llama-swap key. Phase 1b: same recipients change in the Motoko ops repo.
+3. [ ] Phase 2: Headscale >= 0.29.8 first, then Tailscale >= 1.106; reach the NAS over the tailnet (see [[board/home-lan-remote-access|home LAN remote access]]); check the key exchange negotiated with Motoko.
+4. [ ] Phase 3: hybrid TLS key exchange on every endpoint; certificate tool fixes.
+5. [ ] Phase 4 (deferred): ML-DSA private PKI pilot, only once clients and servers support it.
 
 ## Acceptance
 
-- [ ] Both secrets have been rotated, and a rotation period or a post-quantum identity is in place
+- [ ] Both secrets are encrypted to post-quantum recipients only and have been rotated
 - [ ] Tailnet peers report a hybrid post-quantum handshake
 - [ ] SSH to the NAS goes through the tailnet
 - [ ] The KEX negotiated with Motoko is known to be post-quantum, or a follow-up is filed
+- [ ] The negotiated TLS group of each endpoint is recorded, and failures have a follow-up
