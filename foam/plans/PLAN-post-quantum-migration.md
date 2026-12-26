@@ -1,6 +1,6 @@
 # PLAN — Post-quantum migration (secrets, links, certificates)
 
-- **Status**: draft (waits for the decisions below)
+- **Status**: approved (decisions D1 to D7 taken on 2026-12-26)
 - **PRD**: none. The contract is the card [[../board/post-quantum-hardening|post-quantum hardening]]
 - **Date**: 2026-12-25
 
@@ -186,6 +186,8 @@ Order is by risk. Each phase is one PR (or one manual operation).
 
 - [ ] Fix the `.certbot` ignore rule and check that nothing is tracked
 - [ ] No new long-lived secret is committed until phase 1 is done
+- [ ] D7: if the Coolify token is reachable from the internet, **rotate** it now
+      (maintainer)
 
 ### Phase 1 — sops-nix with PQ recipients (M)
 
@@ -252,17 +254,19 @@ Rollback: reissue ECDSA and remove the private root from trust stores.
 - Recalling ciphertexts already published in git history.
 - PQ commit signatures that GitHub verifies.
 
-## Open decisions
+## Decisions
 
-| ID | Question | Recommendation |
-| -- | -------- | -------------- |
+The maintainer accepted all recommendations on 2026-12-26.
+
+| ID | Question | Decision (2026-12-26) |
+| -- | -------- | --------------------- |
 | D1 | sops-nix, or stay on agenix with a PQ identity workaround? | sops-nix: documented PQ keys, same tool as Motoko |
 | D2 | Where do identities live? | Files on LUKS plus one offline recovery key; hardware keys later |
 | D3 | Where do TLS keys and hostnames live? | A private repo (the Motoko ops repo or a new one) |
-| D4 | Build a private ML-DSA PKI now? | No. Pilot only, after the phase 4 gates |
+| D4 | Build a private ML-DSA PKI now? | No. Pilot later, after the phase 4 gates |
 | D5 | DSM TLS: tailnet only, or a proxy container on the NAS? | Tailnet only; add a proxy only if a client cannot join it |
 | D6 | Which certificate tool survives? | `virtual-envs/certbot`; migrate the other's state, then delete it |
-| D7 | Rotate now, before the migration? | Yes for the Coolify token if it is reachable from the internet; rotate again after phase 1 |
+| D7 | Rotate now, before the migration? | Rotate the Coolify token if it is reachable from the internet; rotate again after phase 1 |
 
 ## Risks and mitigations
 
