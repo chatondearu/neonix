@@ -128,6 +128,9 @@
               "pnpm ui:parity:captures",
               "pnpm exec playwright",
             ]
+
+            [worker.projects."/hdd/dev/barajeuxonline/bajometer"]
+            allow = ["pnpm install", "pnpm lint", "pnpm test", "pnpm dev"]
           ''
         )
       );
