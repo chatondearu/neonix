@@ -2,14 +2,16 @@
 title: "chore(security): post-quantum hardening actions"
 status: backlog
 priority: P2
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 ## Goal
 
 Reduce "harvest now, decrypt later" exposure of committed secrets and remote links.
 
-Plan: [[../plans/PLAN-post-quantum-migration]] (waits for decisions D1 to D7).
+Plan: [[../plans/PLAN-post-quantum-migration]] (decisions D1 to D7 taken on 2026-12-26).
+
+Next step: phase 1. ADR (agenix to sops-nix, PQ-only recipients), then a throwaway test that a dummy secret decrypts at activation with a PQ identity. Phase 0 comes first.
 
 ## Steps
 
