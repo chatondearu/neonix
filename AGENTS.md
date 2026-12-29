@@ -4,6 +4,8 @@ This file provides guidelines for agentic coding tools (like opencode) working i
 
 ## Build, Lint, and Test Commands
 
+verify: nix build .#nixosConfigurations.neo-nix.config.system.build.toplevel --no-link
+
 ### NixOS Configuration
 - **Build system configuration**: `nix build`
 - **Apply configuration**: `sudo nixos-rebuild switch --flake .#neo-nix`
