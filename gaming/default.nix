@@ -35,6 +35,9 @@
     itch
     itch-dl
 
+    # Switch emulator (own dumps only); telemetry on by default, see the package
+    (callPackage ../pkgs/lichii/default.nix {})
+
     (prismlauncher.override {
       # Add binary required by some mod
       additionalPrograms = [ ffmpeg ];
