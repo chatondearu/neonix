@@ -40,8 +40,9 @@
         # "cache.garnix.io:CTFPyKSLcx5RMJKfLo5EEPUObbA78b0YQ2DTCJXqr9g="
       ];
 
-      # Required for flake `nixConfig` substituters when building as a normal user
-      trusted-users = ["root" "chaton"];
+      # Trusted users are effectively root: keep users out. Flake `nixConfig`
+      # caches are not honoured for them, so declare those caches above.
+      trusted-users = ["root"];
     };
 
     # Automatic garbage collection — quiet hours, no catch-up after reboot
