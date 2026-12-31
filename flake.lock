@@ -54,11 +54,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798443608,
-        "narHash": "sha256-Lv2NKvsaPdRzB/xKWD3XdbqG+LOVH8I9pDazH/jEgj4=",
+        "lastModified": 1798713217,
+        "narHash": "sha256-+9ozRDgdOahVYQ0wnfuYP6OWC+DCX4I9ucWF4fdftxc=",
         "owner": "chatondearu",
         "repo": "ai-dev-kit",
-        "rev": "ab2d7c2fec9b5978214aa32ea3c8f8035b484ffa",
+        "rev": "d218aa69c5b5f0541618d487a158c9d6a575cf65",
         "type": "github"
       },
       "original": {
