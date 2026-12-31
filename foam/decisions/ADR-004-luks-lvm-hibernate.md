@@ -34,6 +34,21 @@ On the new NVMe:
 
 Agent procedure: `playbooks/nvme-root-migration.md`.
 
+## Amendment 2026-12-31 — more space for `/home`
+
+New target sizes, applied by hand with `playbooks/lvm-resize-home.md` (the table above stays the layout until that run):
+
+| LV | Before | New target |
+| -- | ------ | ---------- |
+| `vg0-swap` | 48G | 48G (unchanged) |
+| `vg0-root` | 128G | 64G |
+| `vg0-nix` | 400G | 350G |
+| `vg0-home` | 353.5G | all the rest, about 467.5G |
+
+**Why**: `/home` was the tightest volume (248G used of 353.5G) while `/` used 3.2G of 128G and `/nix` 242G of 400G. The VG is not expected to have free extents, so `home` can only grow by shrinking the others.
+
+**Trade-off**: `/var/tmp` (nix-daemon `TMPDIR`) lives on `/` and gets about half the room. `/nix` keeps about 100G free, below the "used + 150G" sizing rule of the migration playbook.
+
 ## Alternatives considered
 
 | Alternative | Why rejected |
