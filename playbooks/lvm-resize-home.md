@@ -59,7 +59,7 @@ Abort and recompute the targets if any of these is false:
 | `vg_free` | 0 (a small remainder is fine, `home` will take it) |
 | `/` used | well under 40G |
 | `/nix` used | under 270G (350G must keep at least 80G free) |
-| `/hdd` available | more than the `/home` used figure plus 20G |
+| `/hdd` available | more than the `/home` used figure plus 20G (also holds the small `/` backup) |
 
 If `/nix` is too full, clean old generations first. If `/hdd` is too small, use another ext4 disk with enough room as the backup target and adapt steps 4 and 5.
 
@@ -126,7 +126,7 @@ blkid -p /dev/vg0/swap
 
 **Done:** `lvs` lists `swap root nix home` with the sizes of step 0; swap is `TYPE="swap"`; `findmnt -S /dev/vg0/home` (and `root`, `nix`) prints nothing.
 
-## 5. Check `/home` and back it up
+## 5. Check `/home` and `/`, and back them up
 
 Check the filesystem first:
 
@@ -149,7 +149,7 @@ ls -d /mnt/backup/neo-home-backup
 
 `ls` must say the directory does not exist. If it exists, pick another name and use it everywhere below.
 
-> **WARNING — unencrypted copy.** `/hdd` is not inside LUKS. The backup holds SSH keys, tokens and browser data in clear. Delete it once the new layout has proven good (step 11).
+> **WARNING — unencrypted copy.** `/hdd` is not inside LUKS. The backup holds SSH keys (user and host), tokens, password hashes and browser data in clear. Delete it once the new layout has proven good (step 11).
 
 ```bash
 mkdir -m 700 /mnt/backup/neo-home-backup
@@ -163,7 +163,24 @@ rsync -aHAXS --numeric-ids --checksum --dry-run --itemize-changes /mnt/home/ /mn
 echo $?
 ```
 
-Save the LVM metadata next to it. Step 6 onwards relies on this file for recovery:
+Back up `/` too, **before it is shrunk**: it holds host keys and service state that the flake cannot rebuild.
+
+```bash
+umount /mnt/home
+e2fsck -f /dev/vg0/root
+echo $?
+```
+
+Continue only on `0` (after `1`, run again).
+
+```bash
+mount -o ro /dev/vg0/root /mnt/home
+rsync -aHAXS --numeric-ids --info=progress2 /mnt/home/ /mnt/backup/neo-home-backup/root/
+rsync -aHAXS --numeric-ids --checksum --dry-run --itemize-changes /mnt/home/ /mnt/backup/neo-home-backup/root/
+echo $?
+```
+
+Save the LVM metadata next to them. Step 6 onwards relies on this file for recovery:
 
 ```bash
 vgcfgbackup -f /mnt/backup/neo-home-backup/vg0-before.vg vg0
@@ -174,7 +191,7 @@ umount /mnt/home
 
 Keep `/mnt/backup` mounted.
 
-**Done:** both `rsync` runs exit `0`; the dry run lists **no** file; `vg0-before.vg` is non-empty; `/mnt/home` is unmounted.
+**Done:** all four `rsync` runs exit `0`; both dry runs list **no** file; `vg0-before.vg` is non-empty; `/mnt/home` is unmounted.
 
 ## 6. Shrink `root` to 64G
 
@@ -360,7 +377,7 @@ e2fsck -f /dev/vg0/nix
 ### A volume cannot be repaired
 
 - `home`: the data is in `/mnt/backup/neo-home-backup/home/`. Do not recreate the filesystem before reading the backup once more. Then ask for help before any `mkfs`.
-- `root` or `nix`: `home` is not affected. Both can be rebuilt from this flake with `nixos-install`, but `root` also holds host keys and service state that are **not** in the backup. Ask for help before any `mkfs`.
+- `root` or `nix`: `home` is not affected. Both can be rebuilt from this flake with `nixos-install`; restore host keys and service state from `/mnt/backup/neo-home-backup/root/`. `nix` is not backed up. Ask for help before any `mkfs`.
 
 ---
 
