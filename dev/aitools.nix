@@ -131,6 +131,9 @@
 
             [worker.projects."/hdd/dev/barajeuxonline/bajometer"]
             allow = ["pnpm install", "pnpm lint", "pnpm test", "pnpm dev"]
+
+            [worker.projects."/hdd/dev/chatondearu/ai-dev-kit"]
+            github_read = true
           ''
         )
       );
