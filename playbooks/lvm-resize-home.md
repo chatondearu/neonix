@@ -98,7 +98,9 @@ sudo -i
 command -v cryptsetup vgchange lvreduce lvextend vgcfgbackup e2fsck resize2fs rsync blkid lsblk
 ```
 
-If `rsync` is missing: `nix-shell -p rsync` (needs network). The console keymap is US, as on the installed system.
+If `rsync` is missing: `nix-shell -p rsync` (needs network).
+
+**Keyboard before the LUKS passphrase (step 4).** The installed system uses `us` with variant `alt-intl` (`system/locale.nix`), the live USB plain `us`. Under `alt-intl`, keys such as `'`, `"`, `` ` ``, `~` and `^` are dead keys, and accents are composed. If the passphrase has any of these, the keystrokes can differ: type the **characters** of the passphrase, not the habitual key sequence (for example no extra Space after a quote). A rejected passphrase changes nothing; try again.
 
 **Done:** root shell; every command above prints a path.
 
@@ -302,7 +304,10 @@ Remove the USB stick, power on, **re-enable Secure Boot** in the firmware, boot 
 ## 10. Checks
 
 ```bash
-findmnt / /boot /nix /home
+findmnt /
+findmnt /boot
+findmnt /nix
+findmnt /home
 df -h / /nix /home
 sudo lvs --units g -o lv_name,lv_size vg0
 swapon --show
@@ -346,6 +351,13 @@ sudo rm -rf /hdd/neo-home-backup
 
 Do not improvise with `-f`. Copy the exact error message first.
 
+**After a power cut or any reboot of the live USB**, the live system starts empty. Redo step 3 (`sudo -i`) and step 4, then recreate the mount points and mount the backup disk (check serial `ZFL5Q771` as in step 5) before resuming; steps 6 to 9 need both:
+
+```bash
+mkdir -p /mnt/home /mnt/backup
+mount /dev/disk/by-label/hdd-dev /mnt/backup
+```
+
 | Where | What to do |
 | ----- | ---------- |
 | Step 3, USB does not boot | Secure Boot still enabled, or wrong boot entry. Nothing has changed |
@@ -355,7 +367,7 @@ Do not improvise with `-f`. Copy the exact error message first.
 | Steps 6–7, `e2fsck` exits 4+ before the shrink | Do not shrink that volume. A volume already shrunk and checked can stay as it is: continue to step 9 and reboot |
 | Steps 6–7, `lvreduce` refuses or `resize2fs` fails | Check `lvs`. If the LV size did not change, run `e2fsck -f` on it. Clean: the old layout is intact, you may stop here |
 | Steps 6–7, LV smaller than its filesystem (`e2fsck` says the superblock or physical size is wrong) | Answer **no** / abort. Restore the old mapping, **before** step 8 and before any other change (below) |
-| Power cut during a shrink | Reboot the live USB, redo step 4, run `e2fsck -f` on the volume. If the LV was not yet reduced and the filesystem repairs cleanly, resume the step. If it cannot be repaired, see below |
+| Power cut during a shrink | Reboot the live USB, redo step 4, remount as above, run `e2fsck -f` on the volume. If the LV was not yet reduced and the filesystem repairs cleanly, resume the step. If it cannot be repaired, see below |
 | Step 8, `lvextend` grew the LV but not the filesystem | `home` data is safe. Run `e2fsck -f /dev/vg0/home`, then `resize2fs /dev/vg0/home` (no size: fills the LV) |
 | Step 9+, the system does not boot | Boot the previous generation in Limine. If a filesystem is the problem, return to the live USB, redo step 4, `e2fsck -f` each of `root`, `nix`, `home` |
 
@@ -366,7 +378,8 @@ Only **before step 8**. It restores where each LV sits, not file contents. It al
 > **WARNING — destructive** if anything was written into the freed space since the backup.
 
 ```bash
-mount /dev/disk/by-label/hdd-dev /mnt/backup   # if not mounted
+mkdir -p /mnt/backup
+mount /dev/disk/by-label/hdd-dev /mnt/backup   # skip if already mounted
 vgchange -an vg0
 vgcfgrestore -f /mnt/backup/neo-home-backup/vg0-before.vg vg0
 vgchange -ay vg0
