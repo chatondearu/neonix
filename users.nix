@@ -12,7 +12,6 @@
       "input"
       "uinput"
       "greeter"
-      "podman"
       "audio"
       "render"
       # Polkit allows GameMode pkexec helpers only for this group (see gamemode.rules).
