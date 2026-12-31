@@ -1,5 +1,5 @@
 {
-  description = "withoutbg — AI background removal, runs via Docker (no install needed)";
+  description = "withoutbg — AI background removal, runs via Podman (provided by the host)";
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
@@ -12,7 +12,7 @@
         pkgs = nixpkgs.legacyPackages.${system};
 
         # Main script: pull image if needed and start the container.
-        # Images are cached by Docker, so subsequent runs are instant.
+        # Images are cached by Podman, so subsequent runs are instant.
         # Output folder is the current directory when nix run is called.
         withoutbg-start = pkgs.writeShellScriptBin "withoutbg-start" ''
           set -euo pipefail
@@ -23,7 +23,7 @@
 
           echo " withoutbg — AI Background Removal"
           echo "  Pulling image (skipped if already cached)..."
-          docker pull withoutbg/app:latest
+          podman pull docker.io/withoutbg/app:latest
 
           echo ""
           echo "  Starting on http://localhost:$PORT"
@@ -31,10 +31,10 @@
           echo "  Press Ctrl+C to stop"
           echo ""
 
-          docker run --rm \
+          podman run --rm \
             -p "$PORT:80" \
             -v "$OUTPUT_DIR:/app/output" \
-            withoutbg/app:latest
+            docker.io/withoutbg/app:latest
         '';
 
       in {
@@ -46,7 +46,7 @@
 
         # nix develop .  →  shell with the command available
         devShells.default = pkgs.mkShell {
-          packages = [ withoutbg-start pkgs.docker ];
+          packages = [ withoutbg-start ];
 
           shellHook = ''
             echo " withoutbg env ready"
